@@ -1,0 +1,1093 @@
+% ===========================================================================
+% RELATORIO — Roteiro 4, Condicionamento de Sinais: Eletrocardiograma
+% ENE0046 Laboratorio de Eletronica 2026/2 — Equipe 1, Turma 04
+%
+% Parte de Gabriel preenchida com os arquivos individuais do LAB_4.
+% Figuras de Gabriel: enviar a pasta gabriel para o mesmo diretorio deste .tex.
+% Bancada preservada conforme registros da equipe e orientacao de Gabriel.
+% ===========================================================================
+\documentclass[11pt,a4paper]{article}
+\input{estilo-relatorio}
+\usepackage{float} % figuras [H]: ficam exatamente onde estão no texto
+
+\newcommand{\nm}{\textit{não medido}}
+
+% --------------------------- IDENTIFICACAO ---------------------------------
+\roteiro{4}{Condicionamento de Sinais: Eletrocardiograma}
+\aturma{04}
+
+\autorum{Ana Luísa Reis Nascente}{211045688}
+\autordois{Gabriel de Sousa}{211056000}
+% ---------------------------------------------------------------------------
+
+\begin{document}
+\capa
+
+\begin{resumo}
+Este relatório projeta, simula e monta a cadeia de condicionamento de um eletrocardiograma:
+amplificador de instrumentação, passa-altas com seguidor, ganho adicional e passa-baixas. Na
+simulação de projeto de Ana (\(G_1 = 18\), \(f_{HP} = 0{,}9\,\text{Hz}\), \(f_{LP} = 120\,\text{Hz}\)),
+a cadeia atingiu ganho de 991 em banda, cortes de \(0{,}873\) e \(134{,}3\,\text{Hz}\) e um
+QRS de \(0{,}94\,\text{V}\) na saída. No projeto de Gabriel, a cadeia apresentou ganho
+máximo de 980,81, cortes de 0,098999 e 40,992 Hz e QRS médio local de 0,877 V,
+dentro dos 15\% admitidos; o passa-baixas reduziu a rede introduzida por eletrodos
+desiguais em 5,00 dB. A equipe montou a especificação de bancada da Equipe~1
+(INA118 com \(R_G = 2{,}2\,\text{k}\Omega\)); com os componentes medidos, a simulação da
+montagem prevê \(G_1 = 24{,}43\), ganho máximo de 1016 e cortes de \(0{,}50\) e
+\(74{,}6\,\text{Hz}\). Na bancada, \(G_1\) medido foi \(23{,}9\) a \(24{,}3\) (até \(-2{,}2\%\)),
+o ganho até a saída do estágio adicional ficou entre 950 e 1000, e a medida do passa-altas sem o
+seguidor (\(0{,}64\) em \(0{,}49\,\text{Hz}\), contra \(0{,}59\) simulado) confirmou o efeito de
+carga da ponta de prova. O eletrocardiograma mostrou picos R a \(\approx 92\) bpm, sob forte
+interferência de 60 Hz. O modo comum só pôde ser medido com entrada pequena, o que dá apenas
+o limite \(\mathrm{CMRR} \geq 56\,\text{dB}\); o ganho \(G_2\) isolado e a resposta em
+frequência da cadeia não foram medidos.
+\end{resumo}
+
+% ===========================================================================
+\section{Introdução}
+\label{sec:intro}
+
+O coração se contrai comandado por uma onda de despolarização elétrica, e essa atividade chega
+à pele como uma diferença de potencial de cerca de \(1\,\text{mV}\) entre dois pontos do corpo.
+O eletrocardiograma é o registro dessa diferença ao longo do tempo, e a sua forma (onda P,
+complexo QRS e onda T) é o primeiro exame de quase toda avaliação cardíaca. O problema de
+engenharia está no que acompanha o sinal: cada eletrodo tem um potencial de contato gel-pele
+de centenas de milivolts, diferente em cada braço, e o corpo inteiro capta da rede elétrica
+uma tensão de 60 Hz que pode chegar a volts. O sinal útil é a menor das três parcelas.
+
+A cadeia estudada aqui separa essas parcelas em estágios. O amplificador de instrumentação
+amplifica só a diferença entre os braços e rejeita a rede, que chega igual aos dois. Seu ganho
+é moderado, porque o contínuo dos eletrodos também é diferença e saturaria um ganho alto.
+Depois, um passa-altas remove o contínuo, e só então um segundo estágio leva o sinal a volts.
+Um passa-baixas fecha a banda acima do conteúdo do ECG. A mesma arquitetura aparece em
+monitores cardíacos, eletroencefalógrafos e em qualquer instrumento que leia um sinal pequeno
+e diferencial sobre um grande nível comum.
+
+O objetivo deste relatório é verificar, por simulação e em bancada, os ganhos, os cortes e a
+rejeição da cadeia, e observar um eletrocardiograma real. A Seção~\ref{sec:teoria} deduz as
+expressões usadas; a Seção~\ref{sec:espec} parte da matrícula de cada integrante até os
+componentes; a Seção~\ref{sec:metodo} descreve as simulações, a montagem e a simulação da
+montagem; a Seção~\ref{sec:resultados} traz os resultados; a Seção~\ref{sec:discussao}
+discute as três comparações e responde às questões do roteiro; e a
+Seção~\ref{sec:conclusao} conclui.
+
+% ===========================================================================
+\section{Fundamentação teórica}
+\label{sec:teoria}
+
+\subsection{Amplificador de instrumentação}
+
+Com três AmpOps, o primeiro estágio são dois não inversores que compartilham o resistor
+\(R_g\). Com AmpOps ideais, as inversoras copiam as entradas, a diferença de entrada aparece
+inteira sobre \(R_g\), e a mesma corrente atravessa \(R_1\), \(R_g\) e \(R_2\). O segundo
+estágio é um amplificador de diferença com quatro resistores iguais, de ganho unitário:
+\begin{equation}
+G_1 = 1 + \frac{R_1 + R_2}{R_g}.
+\label{eq:g1_discreto}
+\end{equation}
+Uma tensão comum às duas entradas não produz corrente em \(R_g\) e atravessa o primeiro
+estágio com ganho 1. Quem a cancela é a subtração no estágio de diferença. Com \(R_3\) de
+\(o_1\) à inversora, \(R_4\) de realimentação, \(R_5\) de \(o_2\) à não inversora e \(R_6\)
+ao terra, a saída para um modo comum \(V_{cm}\) vale
+\begin{equation}
+V_o = V_{cm}\left[\frac{R_6}{R_5+R_6}\left(1+\frac{R_4}{R_3}\right) - \frac{R_4}{R_3}\right],
+\label{eq:acm}
+\end{equation}
+que é zero se as razões casarem, isto é, \(R_4/R_3=R_6/R_5\). Quatro
+resistores iguais são um caso particular dessa condição. A rejeição é medida pela razão
+\begin{equation}
+\mathrm{CMRR} = 20\log_{10}\left|\frac{A_d}{A_{cm}}\right|, \qquad A_{cm} = \frac{V_o}{V_{cm}}.
+\label{eq:cmrr}
+\end{equation}
+No INA118 os resistores internos são casados e ajustados a laser no mesmo chip, e o ganho é
+definido por um único resistor externo \(R_G\):
+\begin{equation}
+G_1 = 1 + \frac{50\,\text{k}\Omega}{R_G}.
+\label{eq:g1_ina}
+\end{equation}
+
+\subsection{Passa-altas, carga e seguidor}
+
+O passa-altas RC tem
+\begin{equation}
+H_{HP}(j\omega) = \frac{j\omega RC}{1 + j\omega RC}, \qquad f_{HP} = \frac{1}{2\pi R C},
+\label{eq:hp}
+\end{equation}
+com módulo \(1/\sqrt{2} = 0{,}707\) e fase \(+45^\circ\) no corte. A expressão supõe que o
+estágio seguinte não drena corrente do nó do filtro. Qualquer resistência \(R_L\) ligada a esse
+nó fica em paralelo com \(R\) e desloca o corte para
+\begin{equation}
+f_{HP}' = \frac{1}{2\pi\,(R \parallel R_L)\,C}.
+\label{eq:hp_carga}
+\end{equation}
+Um inversor, com resistor de entrada \(R_{in}\) ligado a um terra virtual, impõe
+\(R_L = R_{in}\). Uma ponta de osciloscópio impõe \(R_L = 1\,\text{M}\Omega\). Um seguidor de
+entrada JFET impõe \(R_L \sim 10^{12}\,\Omega\), que não altera o corte.
+
+\subsection{Ganho adicional e passa-baixas}
+
+O não inversor tem \(G_2 = 1 + R_f/R_g\). O passa-baixas RC tem
+\begin{equation}
+H_{LP}(j\omega) = \frac{1}{1 + j\omega RC}, \qquad f_{LP} = \frac{1}{2\pi R C}.
+\label{eq:lp}
+\end{equation}
+Como cada estágio é acionado por uma saída de AmpOp (impedância baixa) ou alimenta uma entrada
+de alta impedância, as funções se multiplicam:
+\begin{equation}
+H(f) = G_1\,G_2\,\frac{j f/f_{HP}}{1 + j f/f_{HP}}\cdot\frac{1}{1 + j f/f_{LP}}.
+\label{eq:cadeia}
+\end{equation}
+Com os cortes separados por mais de duas décadas, o ganho em banda é praticamente
+\(G_1G_2\), e o máximo ocorre perto da média geométrica \(\sqrt{f_{HP}f_{LP}}\). A fase vai
+de \(+90^\circ\) (abaixo de \(f_{HP}\)) a \(-90^\circ\) (acima de \(f_{LP}\)).
+Para os estágios ideais, escrevendo \(a=f_{HP}\) e \(b=f_{LP}\),
+\begin{equation}
+|H(f)|=G_1G_2\frac{fb}{\sqrt{(f^2+a^2)(f^2+b^2)}},\qquad
+f_{max}=\sqrt{ab},\qquad |H|_{max}=G_1G_2\frac{b}{a+b}.
+\end{equation}
+Os cortes da cadeia relativos a esse máximo não são exatamente os cortes RC
+isolados. Eles satisfazem \(f^4-(a^2+4ab+b^2)f^2+a^2b^2=0\).
+Para Gabriel, \(f_{max}=2{,}0148\,\text{Hz}\) e \(|H|_{max}=992{,}657\).
+
+Para o estágio inversor carregando o passa-altas, a função completa é
+\begin{equation}
+\frac{V_o}{V_i}=-\frac{R_f}{R_{in}}\,
+\frac{sC(R\parallel R_{in})}{1+sC(R\parallel R_{in})}.
+\end{equation}
+Ela mostra que o módulo assintótico continua \(R_f/R_{in}\), mas o corte muda.
+Além da carga resistiva, a corrente de polarização gera tensão de ordem \(I_B R\)
+no resistor do passa-altas. Com \(R=1{,}6\,\text{M}\Omega\), por exemplo,
+\(1\,\text{nA}\) produz 1,6 mV antes do ganho adicional. Essa sensibilidade
+justifica o uso do TL064 de entrada JFET indicado pelo roteiro.
+
+
+\subsection{Conversão de modo comum por eletrodos desiguais}
+
+Cada eletrodo, com resistência de contato \(R_e\) em série e a capacitância \(C\) da entrada
+ao terra, forma um passa-baixas. Se os dois eletrodos têm resistências diferentes, a rede
+\(V_r\), igual nos dois braços, chega às entradas com atrasos diferentes, e para
+\(\omega R C \ll 1\) surge uma diferença
+\begin{equation}
+\widetilde V_{in+} - \widetilde V_{in-} \approx -j\omega C(R_{e,esq}-R_{e,dir})\widetilde V_r,
+\label{eq:conversao}
+\end{equation}
+em notação fasorial, com módulo \( |V_r|\omega |R_{e,esq}-R_{e,dir}|C\).
+O amplificador trata essa diferença como sinal. A CMRR do amplificador não tem como desfazer essa
+conversão.
+
+\subsection*{Hipóteses}
+
+AmpOps ideais nas deduções (o modelo do TL064 tem ganho de malha aberta finito, o que reduz
+\(G_2\) em cerca de 1\%); estágios sem carga mútua; regime linear (sem saturação, o que exige
+\(G_1\) baixo diante do contínuo dos eletrodos); e, na bancada, osciloscópio com entrada de
+\(1\,\text{M}\Omega\) em paralelo com cerca de \(18\,\text{pF}\).
+
+% ===========================================================================
+\section{Especificação e projeto}
+\label{sec:espec}
+
+\subsection{Ana Luísa Reis Nascente}
+
+\begin{espec}
+Matrícula \mat{21/1045688}: A = 2, B = 1, C = 1, D = 0, EF = 45, GH = 68, I = 8. \\
+\(G_1 = 5 + (\text{EF} \bmod 16) = 5 + 13 = 18\) \\
+\(f_{HP} = (1 + \text{GH} \bmod 10)/10 = (1+8)/10 = 0{,}9\,\text{Hz}\) \\
+\(G_2\): \(G_1G_2\) o mais perto possível de 1000, ou seja, \(G_2 \approx 1000/18 = 55{,}6\) \\
+\(f_{LP} = 40 + 10\,\text{I} = 120\,\text{Hz}\) \\
+Resistores E12 entre \(1\,\text{k}\Omega\) e \(2{,}2\,\text{M}\Omega\) (um ou dois em série
+por perna), capacitores de \(1\,\mu\text{F}\), alimentação de \(\pm 15\,\text{V}\).
+\end{espec}
+
+Cada parâmetro foi levado ao componente invertendo a expressão correspondente da
+Seção~\ref{sec:teoria} (Tabela~\ref{tab:projeto_ana}).
+
+\begin{table}[H]
+\centering
+\caption{Projeto de Ana: do parâmetro especificado ao valor E12.}
+\label{tab:projeto_ana}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Componente} & \textbf{Expressão invertida} & \textbf{Ideal} & \textbf{Adotado} &
+\textbf{Realizado} & \textbf{Desvio} \\
+\midrule
+\(R_g\) (3 AmpOps, \(R_1 = R_2 = 10\,\text{k}\)) & \(20\,\text{k}/(G_1-1)\) & \(1{,}176\,\text{k}\) &
+\(1{,}2\,\text{k}\) & \(G_1 = 17{,}67\) & \(-1{,}9\%\) \\
+\(R_G\) (INA118) & \(50\,\text{k}/(G_1-1)\) & \(2{,}94\,\text{k}\) & \(1{,}5\,\text{k} + 1{,}5\,\text{k}\) &
+\(G_1 = 17{,}67\) & \(-1{,}9\%\) \\
+\(R\) do passa-altas & \(1/(2\pi f_{HP} C)\) & \(176{,}8\,\text{k}\) & \(180\,\text{k}\) &
+\(0{,}884\,\text{Hz}\) & \(-1{,}8\%\) \\
+\(R_f\) (\(R_g = 1\,\text{k}\)) & \((1000/G_1 - 1)\,R_g\) & \(55{,}6\,\text{k}\) & \(56\,\text{k}\) &
+\(G_1G_2 = 1007\) & \(+0{,}7\%\) \\
+\(R\) do passa-baixas & \(1/(2\pi f_{LP} C)\) & \(1{,}326\,\text{k}\) & \(1{,}2\,\text{k}\) &
+\(132{,}6\,\text{Hz}\) & \(+10{,}5\%\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O \(R_G\) do INA118 foi feito com dois \(1{,}5\,\text{k}\Omega\) em série para coincidir com o
+\(G_1\) do amplificador discreto e ficar a \(-1{,}9\%\), em vez de \(+8{,}4\%\) com um único
+\(2{,}7\,\text{k}\Omega\). O \(R_f = 56\,\text{k}\Omega\) leva \(G_1G_2\) a \(0{,}7\%\) de 1000 com
+um só resistor. No passa-baixas, \(1{,}2\,\text{k}\Omega\) fica a \(+10{,}5\%\) e
+\(1{,}5\,\text{k}\Omega\) ficaria a \(-11{,}6\%\); a associação em série não ajuda, porque o
+menor par possível já soma \(2\,\text{k}\Omega\).
+
+\subsection{Gabriel de Sousa}
+
+\begin{espec}
+Matrícula \mat{21/1056000}: EF = 56, GH = 00 $\rightarrow$ 80, I = 0. \\
+\(G_1 = 5 + (56 \bmod 16) = 13\); \quad \(f_{HP} = (1 + (80 \bmod 10))/10 = 0{,}1\,\text{Hz}\); \quad
+\(G_2 \approx 1000/13 = 76{,}9\); \quad \(f_{LP} = 40\,\text{Hz}\).
+\end{espec}
+
+A substituição de GH por 80 segue a regra para o par 00; seu resto por 10 continua
+zero. O ganho adicional deve ser dimensionado com o ganho \emph{realizado do INA118},
+não com o ganho do circuito discreto. A Tabela~\ref{tab:projeto_gabriel} registra os
+componentes efetivamente usados nos esquemáticos entregues. Os resistores pertencem à E12,
+na faixa específica deste roteiro de \(1\,\text{k}\Omega\) a \(2{,}2\,\text{M}\Omega\),
+com até dois em série por perna; os dois capacitores são de \(1\,\mu\text{F}\).
+
+\begin{table}[H]
+\centering
+\caption{Projeto de Gabriel: dimensionamento e valores adotados. O desvio compara a
+ grandeza realizada com a especificação. Resistências em \(\text{k}\Omega\).}
+\label{tab:projeto_gabriel}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Componente & Expressão & Ideal & Adotado & Realizado & Desvio \\
+\midrule
+\(R_g\), discreto & \(20/(13-1)\) & 1,6667 & 1,8 & \(G_1=12{,}1111\) & \(-6{,}84\%\) \\
+\(R_G\), INA118 & \(50/(13-1)\) & 4,1667 & 3,9 & \(G_1=13{,}8205\) & \(+6{,}31\%\) \\
+\(R_{HP}\) & \(1/(2\pi f_{HP} C)\) & 1591,55 & \(1500+100\) & 0,099472 Hz & \(-0{,}53\%\) \\
+\(R_f\), não inversor & \((1000/13{,}8205-1)R_g\) & 71,3562 & \(56+15\) & \(G_1G_2=995{,}077\) & \(-0{,}49\%\) \\
+\(R_f\), inversor & \(72R_{in}\) & 72 & \(39+33\) & \(G_2=-72\) & \(0\%\) \\
+\(R_{LP}\) & \(1/(2\pi f_{LP} C)\) & 3,9789 & 3,9 & 40,8090 Hz & \(+2{,}02\%\) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+No discreto, \(R_1\) a \(R_6\) são de \(10\,\text{k}\Omega\); o valor
+\(R_g=1{,}8\,\text{k}\Omega\) atende à tolerância de 15\% com um resistor.
+No INA118, \(R_G=3{,}9\,\text{k}\Omega\) também atende à tolerância e foi mantido
+para reproduzir o circuito simulado. Essas escolhas não são apresentadas como o ótimo
+entre todas as associações E12 possíveis. Com \(R_g=1\,\text{k}\Omega\) no não inversor,
+\[
+G_2=1+\frac{56+15}{1}=72,\qquad
+G_1G_2=\left(1+\frac{50}{3{,}9}\right)72=995{,}0769.
+\]
+O valor alvo \(1000/13=76{,}9\) seria adequado apenas se o INA realizasse exatamente 13.
+O inversor do item 3 usa \(R_{in}=1\,\text{k}\Omega\) e realimentação de
+\(39+33=72\,\text{k}\Omega\), para manter o mesmo módulo nominal de ganho.
+
+\subsection{Especificação de bancada (Equipe 1)}
+
+A bancada não segue a matrícula: todas as equipes usam o passa-altas de \(1\,\mu\text{F}\) e
+\(330\,\text{k}\Omega\) seguido de um seguidor, e cada equipe recebe o próprio \(R_G\), ganho
+adicional e passa-baixas. Para a Equipe~1: \(R_G = 2{,}2\,\text{k}\Omega\)
+(\(G_1 = 23{,}73\)), \(R_f = 33\,\text{k}\Omega\) e \(R_g = 820\,\Omega\) (\(G_2 = 41{,}24\)),
+e passa-baixas de \(1\,\text{k}\Omega\) e \(2{,}2\,\mu\text{F}\) (\(f_{LP} = 72{,}3\,\text{Hz}\)),
+com \(f_{HP} = 0{,}482\,\text{Hz}\) e ganho em banda de \(978{,}6\) (\(59{,}8\,\text{dB}\)).
+
+% ===========================================================================
+\section{Metodologia}
+\label{sec:metodo}
+
+Todas as simulações usam o LTspice com a biblioteca \texttt{ene0046.lib} da disciplina (modelos
+do TL064 e do INA118), alimentação de \(\pm 15\,\text{V}\) e uma única análise ativa por
+arquivo. O símbolo do INA118 (\texttt{item\_7.asy}) foi construído com a ordem de pinos do
+cabeçalho do modelo, \texttt{.SUBCKT INA118 1 2 3 4 5 8 9 10} (IN+, IN\(-\), V+, V\(-\),
+saída, referência, RG, RG), conferida pela netlist gerada.
+
+\subsection{Simulação de projeto, uma por integrante}
+
+\subsubsection*{Ana Luísa Reis Nascente — matrícula 211045688}
+
+\textbf{Item 1, ganho diferencial (Figura~\ref{fig:a1c}).} Amplificador de instrumentação de
+três TL064 com \(R_g = 1{,}2\,\text{k}\Omega\). As entradas recebem senoides de 10 Hz e
+\(\pm 0{,}5\,\text{mV}\) em oposição, ou seja, \(1\,\text{mV}\) de pico de diferença.
+Transiente de 200 ms, lendo a saída entre 100 e 200 ms.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{ana/item_1_circuito.png}
+\caption{Item 1: amplificador de instrumentação de três TL064. U1 e U2 compartilham
+\(R_g = 1{,}2\,\text{k}\Omega\); U3 é o estágio de diferença com quatro resistores de
+\(10\,\text{k}\Omega\).}
+\label{fig:a1c}
+\end{figure}
+
+\textbf{Item 2, modo comum (Figura~\ref{fig:a2c}).} O mesmo amplificador duas vezes no mesmo
+arquivo, com as entradas de cada um ligadas juntas a uma senoide de 60 Hz e \(1\,\text{V}\) de
+pico. No circuito A os quatro resistores do estágio de diferença são iguais; no B,
+\(R_6 = 12\,\text{k}\Omega\). Transiente de 100 ms.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{ana/item_2_circuito.png}
+\caption{Item 2: ensaio de modo comum. Circuito A com resistores iguais e circuito B com
+\(R_6 = 12\,\text{k}\Omega\), ambos com as duas entradas na mesma fonte de 60 Hz.}
+\label{fig:a2c}
+\end{figure}
+
+\textbf{Item 3, passa-altas e estágio seguinte (Figura~\ref{fig:a3c}).} Uma fonte AC alimenta
+dois passa-altas iguais (\(1\,\mu\text{F}\), \(180\,\text{k}\Omega\)): um seguido do não
+inversor de ganho 57 e outro de um inversor de mesmo ganho, com \(R_{in} = 1\,\text{k}\Omega\).
+Análise \texttt{.ac} de 10 mHz a 1 kHz.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_3_circuito.png}
+\caption{Item 3: o mesmo passa-altas seguido do não inversor (circuito A) e do inversor
+(circuito B), ambos de ganho 57.}
+\label{fig:a3c}
+\end{figure}
+
+\textbf{Item 4, resposta da cadeia (Figura~\ref{fig:a4c}).} INA118 com
+\(R_G = 1{,}5 + 1{,}5\,\text{k}\Omega\), passa-altas, não inversor (\(56\,\text{k}\Omega\) e
+\(1\,\text{k}\Omega\)) e passa-baixas (\(1{,}2\,\text{k}\Omega\), \(1\,\mu\text{F}\)). A fonte AC
+fica entre IN+ e a IN\(-\) aterrada, para dar referência DC ao circuito. Análise \texttt{.ac}
+de 10 mHz a 10 kHz, com 50 pontos por década, e cortes lidos com \texttt{.meas}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_4_circuito.png}
+\caption{Item 4: a cadeia completa do projeto de Ana, da entrada do INA118 à saída
+\texttt{vout} do passa-baixas.}
+\label{fig:a4c}
+\end{figure}
+
+\textbf{Itens 5 e 6, eletrodos (Figuras~\ref{fig:a5c} e~\ref{fig:a6c}).} A mesma cadeia, com
+os arquivos \texttt{braco\_esquerdo.txt} e \texttt{braco\_direito.txt} como fontes PWL nas duas
+entradas. Transiente de 3 s com passo máximo de 0,2 ms, para não perder a forma do QRS nem a
+rede. No item 6 entram \(100\,\text{k}\Omega\) em série com o eletrodo esquerdo,
+\(1\,\text{k}\Omega\) com o direito e \(10\,\text{pF}\) de cada entrada ao terra.
+Amplitudes de 60 Hz foram extraídas pela componente de Fourier entre 1 e 3 s.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_5_circuito.png}
+\caption{Item 5: a cadeia do item 4 alimentada pelos dois eletrodos.}
+\label{fig:a5c}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_6_circuito.png}
+\caption{Item 6: eletrodos desiguais (\(100\,\text{k}\Omega\) e \(1\,\text{k}\Omega\) em série)
+e capacitância de cabo de \(10\,\text{pF}\) em cada entrada.}
+\label{fig:a6c}
+\end{figure}
+
+\subsubsection*{Gabriel de Sousa — matrícula 211056000}
+
+Os esquemáticos das Figuras~\ref{fig:g1c} a~\ref{fig:g6c} são as capturas
+\texttt{item\_1\_gui.png} a \texttt{item\_6\_gui.png}, identificadas com o nome e a
+matrícula de Gabriel e conferidas com os respectivos arquivos de simulação.
+
+\textbf{Item 1.} Três TL064, \(R_g=1{,}8\,\text{k}\Omega\), fontes de 10 Hz e
+\(0{,}5\,\text{mV}\) de pico em oposição de fase. Análise de 200 ms com passo máximo
+de \(50\,\mu\text{s}\); ganho pela razão pico a pico entre 100 e 200 ms.
+A saída é negativa para a convenção \(v_d=v_{esq}-v_{dir}\).
+
+\textbf{Item 2.} Dois circuitos discretos recebem a mesma fonte de 60 Hz e 1 V de pico
+nas duas entradas: um tem quatro resistores iguais no subtrator; o outro tem
+\(R_6=12\,\text{k}\Omega\). Transiente de 200 ms, medição entre 100 e 200 ms.
+
+\textbf{Item 3.} Fonte AC 1 V, dois filtros de \(1{,}6\,\text{M}\Omega\) e
+\(1\,\mu\text{F}\), seguidos do não inversor e do inversor de módulo nominal 72.
+Varredura de 10 mHz a 1 kHz, com 50 pontos por década.
+
+\textbf{Item 4.} INA118 com \(R_G=3{,}9\,\text{k}\Omega\), passa-altas, não inversor
+ e passa-baixas de \(3{,}9\,\text{k}\Omega\)/\(1\,\mu\text{F}\).
+A fonte AC 1 V é aplicada à IN+, com IN$-$ e REF aterradas. Varredura de 10 mHz a
+10 kHz, 50 pontos por década. Os cortes da cadeia são interpolados em frequência
+logarítmica no nível de \(1/\sqrt{2}\) do máximo simulado.
+
+\textbf{Itens 5 e 6.} A cadeia recebe as fontes PWL dos dois braços. Transientes de
+3 s, passo máximo de \(100\,\mu\text{s}\), sem \texttt{uic}; o ponto de operação
+inicial estabelece a carga do capacitor do passa-altas. No item 6 são acrescentados
+\(100\,\text{k}\Omega\) no braço esquerdo, \(1\,\text{k}\Omega\) no direito e
+\(10\,\text{pF}\) de cada entrada ao terra. A amplitude local do QRS usa como linha
+ de base a média da saída a 65 ms antes e depois do pico R. Para isolar a rede
+introduzida, ajusta-se uma senoide de 60 Hz à diferença item 6 menos item 5,
+interpolando os tempos e usando o intervalo de 1 a 3 s.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gabriel/item_1_gui.png}
+\caption{Item 1 de Gabriel: instrumentação discreta, \(R_g=1{,}8\,\text{k}\Omega\), ensaio diferencial.}
+\label{fig:g1c}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gabriel/item_2_gui.png}
+\caption{Item 2 de Gabriel: ensaio comum com subtrator casado e com \(R_6=12\,\text{k}\Omega\).}
+\label{fig:g2c}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gabriel/item_3_gui.png}
+\caption{Item 3 de Gabriel: comparação do carregamento do passa-altas pelos dois estágios de ganho.}
+\label{fig:g3c}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gabriel/item_4_gui.png}
+\caption{Item 4 de Gabriel: cadeia completa, ganho nominal 995,08 e análise AC.}
+\label{fig:g4c}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gabriel/item_5_gui.png}
+\caption{Item 5 de Gabriel: cadeia com os sinais PWL dos eletrodos, sem resistências de contato externas.}
+\label{fig:g5c}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gabriel/item_6_gui.png}
+\caption{Item 6 de Gabriel: resistências de contato desiguais e capacitâncias de cabo de 10 pF.}
+\label{fig:g6c}
+\end{figure}
+
+
+\subsection{Montagem em bancada}
+
+A equipe montou a especificação de bancada da Equipe~1 (definida pelo número da equipe, e não
+pela matrícula de um integrante). Cada componente foi medido com o multímetro antes de ser
+inserido (Tabela~\ref{tab:componentes}).
+
+\begin{table}[H]
+\centering
+\caption{Componentes da bancada: nominal e medido com o multímetro.}
+\label{tab:componentes}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Componente} & \textbf{Nominal} & \textbf{Medido} & \textbf{Desvio} \\
+\midrule
+\(R_G\) do INA118 & \(2{,}2\,\text{k}\Omega\) & \(2{,}134\,\text{k}\Omega\) & \(-3{,}0\%\) \\
+\(R\) do passa-altas & \(330\,\text{k}\Omega\) & \(325{,}84\,\text{k}\Omega\) & \(-1{,}3\%\) \\
+\(C\) do passa-altas & \(1\,\mu\text{F}\) & \(973{,}3\,\text{nF}\) & \(-2{,}7\%\) \\
+\(R_f\) do ganho adicional & \(33\,\text{k}\Omega\) & \(33{,}510\,\text{k}\Omega\) & \(+1{,}5\%\) \\
+\(R_g\) do ganho adicional & \(820\,\Omega\) & \(813{,}44\,\Omega\) & \(-0{,}8\%\) \\
+Divisor, resistor de cima & \(100\,\text{k}\Omega\) & \(98{,}328\,\text{k}\Omega\) & \(-1{,}7\%\) \\
+Divisor, resistor de baixo & \(820\,\Omega\) & \(828{,}79\,\Omega\) & \(+1{,}1\%\) \\
+\(R\) do passa-baixas & \(1\,\text{k}\Omega\) & \(988{,}18\,\Omega\) & \(-1{,}2\%\) \\
+\(C\) do passa-baixas & \(2{,}2\,\mu\text{F}\) & \(2{,}187\,\mu\text{F}\) & \(-0{,}6\%\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O INA118 e um TL064 foram alimentados pelo par rastreado da fonte (\(\pm 15\,\text{V}\)), com
+o pino 5 (referência) do INA118 ao terra e o terra do gerador, da fonte e das pontas no mesmo
+ponto do protoboard. Do TL064 usaram-se dois amplificadores: o 1 (pinos 1 a 3) como seguidor
+depois do passa-altas e o 2 (pinos 5 a 7) como não inversor. Os ensaios seguiram a ordem do
+roteiro, acrescentando um estágio por vez: INA118 sozinho com o gerador direto na IN+ (4.3);
+passa-altas e seguidor (4.4); ganho adicional, já com o divisor de
+\(98{,}328\,\text{k}\Omega\) e \(828{,}79\,\Omega\) entre o gerador e a IN+, que divide por
+\(119{,}6\) (4.5); passa-baixas (4.6); e eletrodos (4.7). As leituras foram feitas no
+osciloscópio Agilent DSO1002A, em acoplamento DC, com a função \textit{Measure} (\(V_{pp}\));
+nas telas em que o ruído impediu o \textit{Measure}, a amplitude foi lida pelas divisões da
+tela. As Figuras~\ref{fig:montagens43} e~\ref{fig:montagens} mostram a montagem em cinco
+etapas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.32\linewidth]{bancada/foto_montagem_4.3.jpg}\hspace{0.02\linewidth}
+\includegraphics[width=0.32\linewidth]{bancada/foto_montagem_4.4.jpg}
+\caption{Montagem em bancada: o INA118 sozinho, com \(R_G\) entre os pinos 1 e 8 (4.3,
+esquerda), e com o TL064 acrescentado (4.4, direita).}
+\label{fig:montagens43}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.32\linewidth]{bancada/foto_montagem_4.5.jpg}\hfill
+\includegraphics[width=0.32\linewidth]{bancada/foto_montagem_4.6.jpg}\hfill
+\includegraphics[width=0.32\linewidth]{bancada/foto_montagem_4.7.jpg}
+\caption{Montagem em bancada: com o ganho adicional (4.5, esquerda), com o passa-baixas
+(cadeia completa, 4.6, centro) e com os cabos dos eletrodos (4.7, direita).}
+\label{fig:montagens}
+\end{figure}
+
+\subsection{Simulação da montagem}
+
+A cadeia de bancada foi simulada com os valores medidos da Tabela~\ref{tab:componentes}
+(arquivo \texttt{montagem.asc}): gerador, divisor, INA118 com \(R_G = 2{,}134\,\text{k}\Omega\),
+passa-altas, seguidor, não inversor e passa-baixas, todos com os modelos da
+\texttt{ene0046.lib}. O ganho é calculado em relação à entrada do INA118 (nó \texttt{div}),
+como na bancada. No mesmo arquivo, uma segunda cópia do passa-altas tem a ponta do
+osciloscópio (\(1\,\text{M}\Omega\) em paralelo com \(18\,\text{pF}\)) ligada direto ao nó do
+filtro, sem o seguidor, reproduzindo a medida feita sem ele na seção 4.4. Análise
+\texttt{.ac} de 10 mHz a 10 kHz, 100 pontos por década, com ganhos e cortes lidos por
+\texttt{.meas}.
+
+\IfFileExists{montagem/montagem_circuito.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{montagem/montagem_circuito.png}
+\caption{Simulação da montagem, com os valores medidos dos componentes. Embaixo, o
+passa-altas com a ponta de prova ligada direto ao nó do filtro.}
+\label{fig:montagem_circ}
+\end{figure}}{}
+
+\begin{nota}{Três comparações, três causas diferentes}
+\textbf{Cálculo contra simulação de projeto:} confere a álgebra e o esquemático.
+\textbf{Simulação de projeto contra simulação da montagem:} mede o efeito dos componentes
+reais (e, aqui, também da especificação diferente da bancada).
+\textbf{Simulação da montagem contra medição:} mostra o que o modelo não representa, como a
+ponta de prova, o ruído e a leitura do osciloscópio.
+\end{nota}
+
+% ===========================================================================
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Projeto de cada integrante}
+
+\subsubsection*{Ana Luísa Reis Nascente}
+
+A Tabela~\ref{tab:sim_ana} reúne o valor analítico e o simulado de cada grandeza pedida.
+
+\begin{table}[H]
+\centering
+\caption{Simulação de projeto de Ana: analítico contra simulado.}
+\label{tab:sim_ana}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Item} & \textbf{Grandeza} & \textbf{Analítico} & \textbf{Simulado} & \textbf{Desvio} \\
+\midrule
+1 & \(G_1\) (3 AmpOps) & 17,67 & 17,61 & \(-0{,}3\%\) \\
+2 & \(A_{cm}\), resistores iguais & 0 & \(3{,}37\cdot10^{-5}\) (CMRR 114 dB) & — \\
+2 & \(A_{cm}\), \(R_6 = 12\,\text{k}\Omega\) & 0,0909 & 0,0908 (CMRR 45,8 dB) & \(-0{,}1\%\) \\
+3 & corte com não inversor & 0,884 Hz & 0,885 Hz & \(+0{,}1\%\) \\
+3 & corte com inversor & 160 Hz & 160,5 Hz & \(+0{,}3\%\) \\
+4 & \(G_1\) do INA118 & 17,67 & 17,66 & \(-0{,}1\%\) \\
+4 & ganho em banda & 1007 & 991 & \(-1{,}6\%\) \\
+4 & corte inferior & 0,884 Hz & 0,873 Hz & \(-1{,}2\%\) \\
+4 & corte superior & 132,6 Hz & 134,3 Hz & \(+1{,}3\%\) \\
+5 & QRS em \texttt{vout} & \(\approx 1\,\text{V}\) & 0,943 V & \(-5{,}7\%\) \\
+5 & 60 Hz em \texttt{vout} & — & 2,1 mV & — \\
+6 & 60 Hz na diferença de entrada & 413 \(\mu\)V & 414 \(\mu\)V & \(+0{,}2\%\) \\
+6 & 60 Hz em \texttt{vout} & 375 mV & 377 mV & \(+0{,}5\%\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Todos os resultados ficam dentro dos 15\% admitidos em relação à especificação; o maior
+desvio, o do corte superior em relação aos 120 Hz especificados (\(+11{,}9\%\)), vem da escolha
+do resistor E12 (Tabela~\ref{tab:projeto_ana}). As Figuras~\ref{fig:a1g} a~\ref{fig:a6g}
+mostram as formas de onda e diagramas de Bode.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{ana/item_1_grafico.png}
+\caption{Item 1: saída (vermelho, \(\pm 17{,}6\,\text{mV}\)) e diferença de entrada (azul,
+\(\pm 1\,\text{mV}\)), em oposição de fase.}
+\label{fig:a1g}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{ana/item_2_grafico.png}
+\caption{Item 2: saída com resistores iguais (em cima, \(\approx 34\,\mu\text{V}\) de pico) e
+com \(R_6 = 12\,\text{k}\Omega\) (embaixo, \(\pm 90{,}8\,\text{mV}\)).}
+\label{fig:a2g}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{ana/item_3_grafico.png}
+\caption{Item 3: com o não inversor (vermelho) o corte fica em 0,885 Hz; com o inversor
+(azul), o mesmo filtro corta em 160 Hz.}
+\label{fig:a3g}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{ana/item_4_grafico.png}
+\caption{Item 4: resposta da cadeia (vermelho), com 59,9 dB em banda e cortes em 0,873 e
+134,3 Hz; a saída do INA118 (azul) é plana em 24,9 dB.}
+\label{fig:a4g}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{ana/item_5_grafico.png}
+\caption{Item 5: nos eletrodos só se vê a rede; em \texttt{g2\_out} e \texttt{vout}, o ECG
+com QRS de 0,94 V, P e T visíveis e 72 bpm.}
+\label{fig:a5g}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{ana/item_6_grafico.png}
+\caption{Item 6: com os eletrodos desiguais, uma faixa de 60 Hz de 377 mV de amplitude
+encobre P e T em \texttt{vout}.}
+\label{fig:a6g}
+\end{figure}
+
+\subsubsection*{Gabriel de Sousa}
+
+A Tabela~\ref{tab:sim_gabriel} compara o cálculo com os resultados reproduzidos no
+LTspice. Os desvios desta tabela usam o cálculo como referência, exceto o QRS, cujo
+alvo aproximado é 1 V. A comparação com a especificação da matrícula vem a seguir.
+
+\begin{table}[H]
+\centering
+\caption{Gabriel: resultados analíticos e simulados. Amplitudes senoidais em valor de pico.}
+\label{tab:sim_gabriel}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Item & Grandeza & Analítico & Simulado & Desvio \\
+\midrule
+1 & \(|A_d|\), discreto & 12,1111 & 12,0817 & \(-0{,}24\%\) \\
+2 & \(A_{cm}\), casado & 0 & \(3{,}37072\cdot10^{-5}\) & --- \\
+2 & \(A_{cm}\), desigual & 0,0909091 & 0,0908235 & \(-0{,}094\%\) \\
+3 & corte não inversor & 0,099472 Hz & 0,099467 Hz & \(-0{,}005\%\) \\
+3 & ganho não inversor, 10 Hz & 71,9964 & 71,1431 & \(-1{,}19\%\) \\
+3 & corte inversor\textsuperscript{a} & 159,254 Hz & 159,697 Hz & \(+0{,}28\%\) \\
+3 & módulo inversor, 1 kHz & 71,1040 & 70,8032 & \(-0{,}42\%\) \\
+4 & \(G_1\), INA118 em 10 Hz & 13,8205 & 13,8194 & \(-0{,}008\%\) \\
+4 & ganho máximo\textsuperscript{b} & 992,657 & 980,812 & \(-1{,}19\%\) \\
+4 & corte inferior da cadeia & 0,098990 Hz & 0,098999 Hz & \(+0{,}008\%\) \\
+4 & corte superior da cadeia & 41,0074 Hz & 40,9924 Hz & \(-0{,}037\%\) \\
+5 & QRS local, média de quatro picos & \(\approx1\,\text{V}\) & 0,87732 V & \(-12{,}27\%\) \\
+6 & 60 Hz diferencial introduzido & 0,4131 mV & 0,4141 mV & \(+0{,}24\%\) \\
+6 & transmissão do passa-baixas, 60 Hz & 0,562394 & 0,562349 & \(-0{,}008\%\) \\
+6 & rede na saída\textsuperscript{c} & 228,84 mV & 228,82 mV & \(-0{,}008\%\) \\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+\textsuperscript{a} Referência de corte: \(72/\sqrt{2}\), pois a varredura do inversor
+termina antes de alcançar uma faixa plana extensa. No não inversor, o corte usa
+o ganho simulado em 10 Hz dividido por \(\sqrt{2}\).
+\textsuperscript{b} Inclui a atenuação dos dois filtros no máximo; o produto dos ganhos
+sem filtros é 995,077.
+\textsuperscript{c} Previsão de saída calculada a partir dos 406,90 mV simulados antes do
+passa-baixas, para conferir especificamente a transmissão desse filtro.
+\end{minipage}
+\end{table}
+
+\paragraph{Instrumentação e rejeição.} Com \(v_d=v_{esq}-v_{dir}\) e
+\(v_{cm}=(v_{esq}+v_{dir})/2\), as saídas do primeiro estágio ideal são
+\(o_1=v_{cm}+G_dv_d/2\) e \(o_2=v_{cm}-G_dv_d/2\), com
+\(G_d=1+20/1{,}8=12{,}1111\). O subtrator casado fornece \(v_o=o_2-o_1=-G_dv_d\).
+Com \(R_6=12\,\text{k}\Omega\), ele passa a fornecer
+\[
+v_o=\frac{12}{11}o_2-o_1
+=\frac{1}{11}v_{cm}-\frac{23}{22}G_dv_d.
+\]
+Portanto, o descasamento muda \emph{ambos} os ganhos:
+\[
+A_{cm}=\frac1{11},\quad |A_d|=\frac{23}{22}\,12{,}1111=12{,}6616,\quad
+\mathrm{CMRR}_{ideal,desigual}=20\log_{10}\frac{12{,}6616}{1/11}=42{,}88\,\text{dB}.
+\]
+No caso casado, a rejeição ideal é infinita, mas o modelo fornece
+\(20\log_{10}(12{,}08169/(3{,}37072\cdot10^{-5}))=111{,}09\,\text{dB}\).
+Não se mediu separadamente o ganho diferencial do circuito desigual; sua CMRR acima é
+analítica. O resíduo finito do circuito casado representa o modelo, não uma garantia
+para resistores discretos reais.
+
+\paragraph{Carregamento do passa-altas.} No não inversor, o corte previsto é
+\[
+f_{HP}=\frac{1}{2\pi\cdot1{,}6\,\text{M}\Omega\cdot1\,\mu\text{F}}
+=0{,}099472\,\text{Hz}.
+\]
+No inversor,
+\[
+R_{eq}=1{,}6\,\text{M}\Omega\parallel1\,\text{k}\Omega=999{,}375\,\Omega,
+\qquad f'_{HP}=159{,}254\,\text{Hz}.
+\]
+O módulo em 10 Hz cai a 4,5114, contra 71,1431 no não inversor. Em 1 kHz ainda há
+atenuação do filtro: o inversor ideal dá 71,1040 e o modelo, 70,8032.
+Referenciar o corte ao último ponto da varredura, em vez de ao módulo nominal 72,
+daria aproximadamente 154,50 Hz e subestimaria o corte.
+
+\paragraph{Cadeia, contínuo e QRS.} O ganho máximo é 980,812 (59,83 dB), perto de
+1,995 Hz; em 10 Hz já cai a 954,890 pela ação do passa-baixas.
+O INA118 amplifica também os aproximadamente 0,32 V contínuos diferenciais dos
+eletrodos: \(0{,}32\cdot13{,}8205=4{,}423\,\text{V}\).
+Sua saída no item 5 fica entre 4,414 e 4,440 V, sem saturação. O passa-altas bloqueia
+esse contínuo, preservando o ECG e parte da variação lenta da linha de base; o TL064
+amplifica o sinal restante; o passa-baixas arredonda o QRS e reduz altas frequências.
+Os picos R ocorrem em 0,3336; 1,1671; 2,0004 e 2,8332 s, com intervalo médio de
+0,8332 s, correspondente a aproximadamente 72 bpm nos arquivos fornecidos.
+As amplitudes locais são 0,86419; 0,89206; 0,87936 e 0,87366 V, média 0,87732 V.
+O máximo absoluto de 1,0194 V inclui o deslocamento da linha de base e não é a
+amplitude local do QRS. Um ajuste de 60 Hz diretamente ao item 5 também inclui
+conteúdo espectral do ECG e efeitos da janela; não mede isoladamente vazamento comum.
+
+\paragraph{Eletrodos desiguais.} A biblioteca acrescenta \(4\,\text{pF}\) por entrada
+ aos \(10\,\text{pF}\) externos. Com \(C_{ef}=14\,\text{pF}\),
+\[
+|v_{d,60}|\simeq0{,}790636\cdot2\pi60\cdot(100-1)\,10^3\cdot14\,10^{-12}
+=0{,}4131\,\text{mV}.
+\]
+O resultado simulado é 0,4141 mV. Considerar apenas o cabo subestimaria a conversão.
+A componente de 60 Hz da diferença item 6 menos item 5 é 406,90 mV antes e
+228,82 mV depois do passa-baixas. Assim,
+\[
+\frac{228{,}82}{406{,}90}=0{,}56235,\qquad
+20\log_{10}(0{,}56235)=-5{,}00\,\text{dB}.
+\]
+A redução de amplitude é de 43,77\%, mas ainda restam aproximadamente
+\(0{,}458\,\text{V}_{pp}\) de interferência. A saída do estágio de ganho permanece
+abaixo de 1,42 V de pico positivo, sem ceifamento.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{gabriel/itens_1_2_graficos.pdf}
+\caption{Gabriel, itens 1 e 2: ganho diferencial e saídas de modo comum. As escalas
+separadas mostram o resíduo de dezenas de microvolts no circuito casado. Nos dois
+traços do item 2 foi removido o nível contínuo (centro entre máximo e mínimo)
+para destacar a componente alternada usada no cálculo de rejeição.}
+\label{fig:g12g}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{gabriel/item_3_grafico.pdf}
+\caption{Gabriel, item 3: resposta AC das configurações não inversora e inversora;
+o carregamento desloca o corte de aproximadamente 0,0995 para 159,7 Hz.}
+\label{fig:g3g}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gabriel/bode.pdf}
+\caption{Gabriel, item 4: resposta da cadeia com os dois cortes referidos ao máximo
+simulado de 980,81.}
+\label{fig:g4g}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{gabriel/ecg.pdf}
+\caption{Gabriel, itens 5 e 6: entrada diferencial sem o contínuo de 320 mV,
+saída com eletrodos iguais, comparação com eletrodos desiguais e diferença entre as
+saídas. A última curva evidencia a rede introduzida pelas impedâncias desiguais.}
+\label{fig:g56g}
+\end{figure}
+
+\subsection{Circuito montado}
+
+A Tabela~\ref{tab:montado} compara, para cada grandeza, a especificação de bancada (componentes
+nominais), a simulação da montagem e a medição. O erro é da medição em relação à simulação da
+montagem.
+
+\begin{table}[H]
+\centering
+\caption{Circuito montado: projeto nominal, simulação com componentes medidos e bancada.}
+\label{tab:montado}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Grandeza} & \textbf{Projeto} & \textbf{Sim. montagem} & \textbf{Medido} & \textbf{Erro} \\
+\midrule
+\(G_1\) (4.3) & 23,73 & 24,43 & 23,6 a 24,3 & \(-3{,}4\%\) a \(-0{,}5\%\) \\
+\(A_{cm}\) (4.3) & — & — & \(\leq 0{,}038\) & — \\
+CMRR (4.3) & — & — & \(\geq 56\,\text{dB}\) & — \\
+IN+ \(\to\) seguidor, 10 Hz (4.4) & 23,70 & 24,40 & 22,0 a 23,8 & \(-10\%\) a \(-2{,}5\%\) \\
+\(f_{HP}\) com seguidor (4.4) & 0,482 Hz & 0,502 Hz & \nm & — \\
+sem seguidor, \(|H|\) em 0,49 Hz (4.4) & — & 0,593 & 0,64 & \(+8\%\) \\
+sem seguidor, fase em 0,49 Hz (4.4) & — & \(+53{,}6^\circ\) & \(\approx +50^\circ\) a \(+54^\circ\) & — \\
+\(G_2\) (4.5) & 41,24 & 41,90 & \nm & — \\
+IN+ \(\to\) saída do estágio, 10 Hz (4.5) & 978,6 & 1022 & \(\approx 950\) a 1000 & \(-7\%\) a \(-2\%\) \\
+ganho máximo da cadeia (4.6) & 972 & 1016 & \nm & — \\
+\(f_{HP}\) e \(f_{LP}\) da cadeia (4.6) & 0,48 / 73 Hz & 0,495 / 74,6 Hz & \nm & — \\
+\(|H_{LP}(60\,\text{Hz})|\) (4.7) & 0,770 & 0,775 & — & — \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Instrumentos e incerteza.} Todas as leituras são do DSO1002A. Pelo
+\textit{Measure}, a incerteza é dominada pelo ruído somado ao \(V_{pp}\), alguns mV na entrada
+de 170--180 mVpp (\(\approx 3\) a \(8\%\)). As entradas de poucos mV da seção 4.5 foram lidas
+pelas divisões, com incerteza de cerca de \(\pm 1\,\text{mV}\) (\(\pm 10\%\) a \(\pm 25\%\)). As
+frequências das fotos sem a leitura \textit{Freq} foram obtidas pelo período na tela
+(\(\pm 5\%\)).
+
+\paragraph{4.3, ganho diferencial.} Com o gerador direto na IN+ em 10 Hz, a entrada de
+\(174\,\text{mV}_{pp}\) deu \(4{,}16\,\text{V}_{pp}\) na saída, em fase
+(Figura~\ref{fig:osc43}): \(G_1 = 23{,}9\). Numa segunda medida, \(4{,}04\,\text{V}_{pp}\) com
+\(\approx 166\,\text{mV}_{pp}\) lidos no traço (o \textit{Measure} indicou 206 mVpp, inflado
+por um pico de ruído) dão \(G_1 \approx 24{,}3\). Uma terceira leitura, com 212 mVpp na
+entrada e 5,00 Vpp na saída, dá \(G_1 = 23{,}6\).
+
+\paragraph{4.3, modo comum.} Com as duas entradas no gerador em 60 Hz, as tentativas com
+10 a 20 Vpp mostraram degraus e afundamentos no vale da própria senoide de entrada, que
+desapareciam com entrada pequena; a suspeita é de que a alimentação negativa do INA118 não
+estivesse em \(-15\,\text{V}\). A única tela válida é com \(728\,\text{mV}_{pp}\) na entrada
+(Figura~\ref{fig:osc43}, direita): a saída, a 100 mV/div, ficou numa linha quase plana sobre
+um contínuo de \(\approx 0{,}19\,\text{V}\), com \(28{,}0\,\text{mV}_{pp}\) de ruído e
+ondulação no \textit{Measure}. Como não se distingue uma senoide de 60 Hz acima desse ruído,
+a leitura dá só um limite: \(A_{cm} \leq 28{,}0/728 = 0{,}038\) e, pela
+equação~\eqref{eq:cmrr} com \(G_1 = 24{,}43\), \(\mathrm{CMRR} \geq 56\,\text{dB}\). O limite
+é fraco por causa da entrada pequena (\(\approx 1/14\) dos 10 Vpp pedidos) e da escala de
+100 mV/div, e não por causa do INA118.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.3_diferencial.jpg}\hfill
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.3_modo_comum_728mVpp.jpg}
+\caption{Seção 4.3. Esquerda: ganho diferencial, entrada (amarelo, 174 mVpp) e saída do
+INA118 (verde, 4,16 Vpp). Direita: modo comum, as duas entradas no gerador (amarelo,
+728 mVpp, 60 Hz) e a saída (verde, 100 mV/div, 28,0 mVpp de ruído).}
+\label{fig:osc43}
+\end{figure}
+
+\paragraph{4.4, passa-altas.} Em 10 Hz, com o seguidor, a saída ficou em
+\(4{,}04\,\text{V}_{pp}\) para \(184\,\text{mV}_{pp}\) na IN+ (Figura~\ref{fig:osc44},
+esquerda): o filtro não atenua em 10 Hz. A medida em baixa frequência foi feita com a ponta
+ligada direto ao nó do filtro, sem o seguidor: em \(\approx 0{,}49\,\text{Hz}\) (período de
+2,05 divisões a 1 s/div), a saída caiu a \(2{,}52\,\text{V}_{pp}\) com \(180\,\text{mV}_{pp}\) na
+entrada, ou seja, \((2{,}52/0{,}180)/(4{,}04/0{,}184) = 0{,}64\) do valor de 10 Hz, adiantada de
+50 a \(54^\circ\) (Figura~\ref{fig:osc44}, direita). O corte com o seguidor não foi medido. A
+Figura~\ref{fig:passa_altas} compara esse ponto com as duas curvas simuladas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.4_10Hz_com_buffer.jpg}\hfill
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.4_0.5Hz_sem_buffer.jpg}
+\caption{Seção 4.4. Esquerda: 10 Hz, IN+ (amarelo, 184 mVpp) e saída do seguidor (verde,
+4,04 Vpp). Direita: \(\approx 0{,}49\,\text{Hz}\) a 1 s/div, com a ponta direto no nó do filtro
+(verde, 2,52 Vpp, adiantado em relação à entrada).}
+\label{fig:osc44}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{montagem/montagem_passa_altas.png}
+\caption{Passa-altas da montagem, simulado com o seguidor (azul, corte em 0,50 Hz) e com a
+ponta de \(1\,\text{M}\Omega\) direto no nó do filtro (laranja, corte em 0,67 Hz). O ponto
+medido sem o seguidor (0,64 em 0,49 Hz) fica junto da curva com a ponta.}
+\label{fig:passa_altas}
+\end{figure}
+
+\paragraph{4.5, ganho adicional.} Sem o divisor, os \(182\,\text{mV}_{pp}\) da entrada levaram
+a saída do estágio a \(28\,\text{V}_{pp}\), ceifada nos limites da alimentação
+(Figura~\ref{fig:osc45}, esquerda); a cadeia pediria \(\approx 186\,\text{V}_{pp}\). Com o
+divisor, a saída do estágio atingiu \(10{,}0\,\text{V}_{pp}\) em 10 Hz com
+\(\approx 10\,\text{mV}_{pp}\) na IN+, e \(3{,}80\,\text{V}_{pp}\) com \(\approx 4\,\text{mV}_{pp}\)
+(Figura~\ref{fig:osc45}, centro e direita). O ganho da IN+ à saída do estágio fica entre 950 e
+1000. A saída do seguidor não foi registrada nessa etapa, e por isso \(G_2\) não foi medido
+isoladamente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.32\linewidth]{bancada/osc_4.5_saturado_sem_divisor.jpg}\hfill
+\includegraphics[width=0.32\linewidth]{bancada/osc_4.5_saida_estagio.jpg}\hfill
+\includegraphics[width=0.32\linewidth]{bancada/osc_4.5_saida_estagio_foto_melhor.jpg}
+\caption{Seção 4.5. Esquerda: sem o divisor, saída ceifada em 28 Vpp (verde). Centro e
+direita: com o divisor, IN+ a 5 mV/div (amarelo, com ruído) e saída do estágio (verde) de
+10,0 e 3,80 Vpp.}
+\label{fig:osc45}
+\end{figure}
+
+\paragraph{4.6, resposta da cadeia (não medida).} A varredura em frequência não foi feita. A
+Figura~\ref{fig:bode_montagem} traz a resposta prevista pela simulação da montagem: ganho
+máximo de 1016 (60,1 dB) em 6 Hz e cortes, a 0,707 do máximo, em 0,495 e 74,6 Hz.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{montagem/montagem_bode.png}
+\caption{Resposta em frequência da cadeia montada, simulada com os componentes medidos (ganho
+da entrada do INA118 à saída do passa-baixas). Curva simulada; a varredura de bancada não foi
+feita.}
+\label{fig:bode_montagem}
+\end{figure}
+
+\paragraph{4.7, eletrocardiograma.} Com os eletrodos nos pulsos e a referência no terra, a
+saída a 200 ms/div e 200 mV/div (Figura~\ref{fig:osc47}) mostrou uma faixa de
+\(\approx 0{,}5\) a \(0{,}6\,\text{V}_{pp}\), com \(880\,\text{mV}_{pp}\) no \textit{Measure},
+e picos estreitos que se repetem a cada 3,2 a 3,3 divisões: intervalo R-R de
+\(\approx 0{,}65\,\text{s}\), ou \(\approx 92\) batimentos por minuto. Os picos sobem
+\(\approx 0{,}4\,\text{V}\) acima do centro da faixa e são seguidos de uma deflexão negativa.
+As ondas P e T não se distinguem. As capturas sem o eletrodo de referência e com contração do
+braço não foram feitas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{bancada/osc_4.7_ecg.jpg}
+\caption{Seção 4.7: saída da cadeia com os eletrodos, a 200 ms/div. Picos R a cada
+\(\approx 0{,}65\,\text{s}\) sobre uma faixa de interferência de 60 Hz.}
+\label{fig:osc47}
+\end{figure}
+
+% ===========================================================================
+\section{Discussão}
+\label{sec:discussao}
+
+\subsection{Cálculo contra simulação de projeto}
+
+No projeto de Ana, todas as grandezas simuladas ficam a menos de 2\% do analítico
+(Tabela~\ref{tab:sim_ana}), com duas exceções que têm causa identificada. O ganho em banda do
+item 4 sai 1,6\% abaixo de \(G_1G_2 = 1007\) porque o ganho de malha aberta finito do TL064
+deixa \(G_2\) em \(\approx 56{,}4\), em vez de 57, e porque os dois cortes ainda tiram um
+pouco no pico. O QRS do item 5 sai 5,7\% abaixo de \(1\,\text{V}\) porque o complexo tem
+conteúdo perto de 100 Hz, que o passa-baixas de 132 Hz arredonda. A coincidência no item 2
+(0,0908 contra 0,0909) mostra que a expressão~\eqref{eq:acm} descreve o mecanismo de
+vazamento, mas não diz nada sobre o circuito real, em que o descasamento é aleatório.
+
+No projeto de Gabriel, o ganho discreto simulado é 7,06\% inferior ao alvo 13,
+mas apenas 0,24\% inferior ao cálculo com \(R_g=1{,}8\,\text{k}\Omega\); predomina a
+escolha E12. O INA118 realiza nominalmente 13,8205, e o ganho adicional 72 aproxima
+o produto de 1000. O máximo simulado de 980,81 fica 1,92\% abaixo de 1000 e
+1,19\% abaixo do máximo ideal já com os filtros (992,66). Os cortes de 0,098999 Hz
+e 40,9924 Hz desviam \(-1{,}00\%\) e \(+2{,}48\%\) dos alvos da matrícula.
+O QRS local fica entre 10,79\% e 13,58\% abaixo de 1 V. Assim, essas grandezas
+atendem à tolerância de 15\% do roteiro. O ganho finito dos modelos e a filtragem
+do espectro do QRS explicam as diferenças restantes.
+
+Comparando os projetos, o INA de Gabriel tem ganho realizado 13,82, contra 17,67
+no de Ana: para o mesmo contínuo diferencial de 0,32 V, as saídas ideais são
+4,42 V e 5,65 V, respectivamente. Gabriel tem maior margem de saída para esse
+contínuo. Seu passa-altas tem constante de tempo 1,6 s, contra 0,18 s de Ana,
+permitindo mais variação lenta da linha de base. Seu passa-baixas de 40,81 Hz
+atenua mais o QRS (média local de 0,877 V, contra 0,943 V) e a rede convertida:
+transmite 56,24\% em 60 Hz, contra aproximadamente 91,1\% no filtro de 132,6 Hz
+de Ana. A menor interferência de Gabriel resulta da banda mais estreita, e não
+de uma melhora da CMRR do INA118.
+
+\subsection{Simulação de projeto contra simulação da montagem}
+
+As duas simulações não descrevem o mesmo circuito: a de projeto segue a matrícula
+(\(G_1 = 17{,}67\), \(f_{LP} = 132{,}6\,\text{Hz}\)) e a da montagem segue a especificação da
+Equipe~1 (\(G_1 = 23{,}7\), \(f_{LP} = 72\,\text{Hz}\)), com componentes medidos. A arquitetura
+e o ganho total (\(\approx 1000\)) são os mesmos, e o comportamento qualitativo coincide.
+Dentro da montagem, o efeito da tolerância se separa comparando o nominal com o simulado
+(Tabela~\ref{tab:montado}): o \(R_G\) de \(2{,}134\,\text{k}\Omega\) (\(-3\%\)) sobe \(G_1\) de
+23,73 para 24,43 (\(+3\%\)); os resistores do ganho adicional sobem \(G_2\) ideal de 41,24 para
+42,20; e o capacitor do passa-altas, \(2{,}7\%\) abaixo do nominal, desloca \(f_{HP}\) de 0,482
+para 0,502 Hz. O ganho máximo vai de 972 para 1016 (\(+4{,}5\%\)). O \(G_2\) simulado (41,90)
+fica \(0{,}7\%\) abaixo do ideal com os medidos, de novo pelo ganho finito do TL064.
+
+\subsection{Simulação da montagem contra medição}
+
+\paragraph{Ganho do INA118.} \(G_1\) medido (23,6 a 24,3) fica entre \(-3{,}4\%\) e
+\(-0{,}5\%\) da simulação com o \(R_G\) medido, dentro da incerteza da leitura de 170 mVpp com ruído. A
+coincidência confirma a expressão~\eqref{eq:g1_ina}; não permite separar a tolerância do
+resistor interno de \(50\,\text{k}\Omega\), que fica dentro dessa incerteza.
+
+\paragraph{Ganho da cadeia.} O ganho da IN+ à saída do estágio adicional (950 a 1000) fica 2
+a 7\% abaixo dos 1022 simulados. O erro é menor que a incerteza da leitura da entrada, de
+poucos mV sob ruído (\(\pm 10\%\) a \(\pm 25\%\)), então a medição é compatível com a
+simulação, mas não permite afirmar mais que isso. Ler o gerador antes do divisor, como pede o
+roteiro, teria reduzido essa incerteza para a do \textit{Measure} em 1 Vpp.
+
+\paragraph{Passa-altas e a ponta de prova.} Esta é a comparação mais informativa. Sem o
+seguidor, a ponta de \(1\,\text{M}\Omega\) fica em paralelo com os \(325{,}84\,\text{k}\Omega\)
+do filtro, e pela~\eqref{eq:hp_carga} o corte sobe de 0,502 para 0,665 Hz (\(+33\%\)). Em
+0,49 Hz, o filtro sozinho daria \(0{,}70\) e \(+45{,}7^\circ\), enquanto com a ponta a
+simulação dá \(0{,}593\) e \(+53{,}6^\circ\). A medida, \(0{,}64\) e \(+50\) a \(+54^\circ\),
+fica junto da curva com a ponta (Figura~\ref{fig:passa_altas}), e a fase em particular
+distingue as duas hipóteses. A diferença de 8\% na amplitude cabe na incerteza da frequência,
+lida pelo período na tela (\(\pm 5\%\)), numa região em que \(|H|\) varia rápido. A medida
+sem o seguidor, que não estava no plano, acabou servindo como demonstração experimental do
+motivo do seguidor.
+
+\paragraph{Eletrocardiograma.} Com ganho de \(\approx 1000\), um ECG de \(1\,\text{mV}\) daria
+\(\approx 1\,\text{V}\) de QRS. O pico R medido, \(\approx 0{,}4\,\text{V}\), corresponde a
+\(\approx 0{,}4\,\text{mV}\) nos eletrodos, dentro do esperado para eletrodos nos pulsos (a
+amplitude depende da pessoa e da posição). O que a medição mostrou e a simulação do item 5 não
+mostra é a interferência de 60 Hz de \(\approx 0{,}5\,\text{Vpp}\). Ela é o efeito do item 6: a
+rede chega como modo comum, mas o descasamento das impedâncias dos eletrodos e dos cabos a
+converte em diferença (equação~\ref{eq:conversao}), que nenhuma CMRR remove. Os 0,4 V do pico
+R, numa faixa de 0,5 Vpp de rede, explicam por que P e T, de um décimo a um terço do QRS,
+não aparecem.
+
+\subsection{Questões do roteiro}
+
+\paragraph{4.3: quanto passou de modo comum, e o que o CI tem?} Na bancada, nada que se
+distinguisse do ruído: com \(728\,\text{mV}_{pp}\) comuns, menos de \(28\,\text{mV}_{pp}\) na
+saída, ou seja, \(A_{cm} \leq 0{,}038\). A montagem discreta da simulação, com \(R_6\) a 20\%
+do valor, deixou passar \(A_{cm} = 0{,}091\), e nas mesmas condições daria \(66\,\text{mV}_{pp}\),
+mais que o dobro do limite medido e visível como senoide. O limite medido não chega perto do
+que o INA118 especifica (CMRR mínima de 97 a 107 dB nos ganhos de 10 a 100, o que com
+10 Vpp daria \(\lesssim 1\,\text{mV}_{pp}\)); para alcançá-lo seria preciso a entrada de
+10 Vpp e a escala de 2 mV/div, que a distorção da entrada impediu. O que o CI tem são
+os resistores do estágio de diferença casados e ajustados a laser no mesmo chip, à mesma
+temperatura, que envelhecem juntos. Resistores avulsos de 1 a 5\% não casam tão bem, e a
+rejeição vem desse casamento (equação~\ref{eq:acm}).
+
+\paragraph{4.4: para que serve o seguidor, e o que faria um inversor?} Sem o seguidor, a ponta
+de \(1\,\text{M}\Omega\) carrega o filtro e o corte sobe de 0,50 para 0,67 Hz, como a medida
+sem o seguidor confirmou. O seguidor, de entrada JFET, não carrega o nó, e sua saída de baixa
+impedância aguenta a ponta e o estágio seguinte. Um inversor ligaria seu resistor de entrada
+(\(\approx 1\,\text{k}\Omega\)) a um terra virtual, em paralelo com o resistor do filtro, e o
+corte iria para \(\approx 160\,\text{Hz}\) (item 3: de 0,885 para 160,5 Hz), eliminando quase
+toda a banda do ECG.
+
+\paragraph{4.5: de onde vem o nível contínuo, e que saída terá um ECG de 1 mV?} O contínuo vem
+dos offsets dos dois amplificadores do TL064: o do seguidor entra no não inversor e é
+multiplicado por \(G_2 \approx 42\), somado ao do próprio não inversor; com \(V_{os}\) de
+alguns mV, dá algumas centenas de mV. O offset do INA118, assim como o contínuo dos eletrodos,
+é barrado pelo capacitor do passa-altas. Um ECG de \(1\,\text{mV}\) sairia com
+\(\approx 1\,\text{V}\) (ganho de 1016 em banda).
+
+\paragraph{4.7: frequência cardíaca, referência, contração e 60 Hz.} A frequência medida foi de
+\(\approx 92\) bpm. As perturbações não foram registradas, mas a teoria e a simulação dizem o
+que esperar. Sem o eletrodo de referência, o corpo fica flutuando em relação ao terra do
+circuito: o modo comum de 60 Hz cresce, a conversão da equação~\eqref{eq:conversao} cresce com
+ele, e a saída se enche de 60 Hz, podendo saturar; as entradas também perdem o caminho da
+corrente de polarização. A contração do braço acrescenta o sinal elétrico do músculo,
+irregular, de \(\approx 20\,\text{Hz}\) a centenas de Hz, na parte alta da banda. O
+passa-baixas da equipe atenua 60 Hz a \(|H| = 1/\sqrt{1+(60/73{,}6)^2} = 0{,}775\)
+(\(-2{,}2\,\text{dB}\)), o que não basta: o corte está acima de 60 Hz, e a interferência
+observada (\(\approx 0{,}5\,\text{Vpp}\)) continua maior que o próprio QRS. Seria preciso um
+notch em 60 Hz, um filtro de ordem maior ou, atacando a causa, a perna direita ativa e
+eletrodos de impedância baixa e parecida.
+
+\subsection{Hipóteses}
+
+A linearidade e a ausência de carga mútua se confirmaram onde houve medida: o ganho do INA118
+e o da cadeia em 10 Hz ficaram dentro da incerteza da simulação. A exceção prevista foi a
+saturação do estágio adicional sem o divisor, que mostra o limite de excursão de
+\(\approx \pm 14\,\text{V}\). A hipótese de que o instrumento não perturba o circuito falhou
+exatamente onde a teoria disse que falharia, no nó de alta impedância do passa-altas.
+
+% ===========================================================================
+\section{Conclusão}
+\label{sec:conclusao}
+
+A simulação de projeto de Ana cumpriu a especificação da matrícula em todas as grandezas, com
+desvio máximo de \(+11{,}9\%\) no corte superior, devido à série E12. O projeto de Gabriel também cumpriu os limites: ganho máximo de
+980,81, cortes de 0,098999 e 40,992 Hz e QRS local entre 0,864 e 0,892 V. Sua banda
+mais estreita reduziu a rede convertida em 43,77\%, mas deixou 0,229 V de pico na
+saída; a igualdade das impedâncias de contato continua essencial. Na bancada, o ganho do
+INA118 foi medido a até \(2{,}2\%\) da simulação com componentes medidos, o ganho até o
+estágio adicional ficou entre 950 e 1000 (simulado: 1022), e a medida do passa-altas sem o
+seguidor (0,64 e \(\approx 50^\circ\) em 0,49 Hz) reproduziu o deslocamento do corte de 0,50
+para 0,67 Hz causado pela ponta de prova, justificando o seguidor. O eletrocardiograma mostrou
+os picos R a \(\approx 92\) bpm, mas a interferência de 60 Hz, convertida em diferença pelo
+descasamento dos eletrodos, encobriu P e T. A principal limitação é que a rejeição de modo
+comum só foi limitada por baixo (\(\geq 56\,\text{dB}\), muito aquém do que o INA118
+especifica), e que o ganho \(G_2\) isolado, o corte com o seguidor e a resposta em frequência
+da cadeia não foram medidos; para esses, o relatório só pode afirmar o que a simulação da montagem
+prevê, não que o circuito real o cumpre.
+
+% ===========================================================================
+\section{Referências}
+
+\sloppy
+\begin{referencias}
+\item SEDRA, A.~S.; SMITH, K.~C. \emph{Microeletrônica}. 5.~ed. São Paulo: Pearson
+      Prentice Hall, 2007.
+\item TEXAS INSTRUMENTS. \emph{INA118: Precision, Low-Power Instrumentation Amplifier}.
+      Datasheet SBOS027. Dallas: Texas Instruments.
+\item TEXAS INSTRUMENTS. \emph{TL06xx Low-Power JFET-Input Operational Amplifiers}.
+      Datasheet SLOS078. Dallas: Texas Instruments.
+\item WEBSTER, J.~G. (Ed.). \emph{Medical Instrumentation: Application and Design}. 4.~ed.
+      Hoboken: John Wiley \& Sons, 2010.
+\item UNIVERSIDADE DE BRASÍLIA. \emph{ENE0046 Laboratório de Eletrônica, Roteiro 4:
+      Condicionamento de Sinais, Eletrocardiograma}. Brasília, 2026.
+\end{referencias}
+
+\end{document}

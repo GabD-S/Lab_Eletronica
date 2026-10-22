@@ -1,0 +1,7 @@
+item_1: analise unica, identificacao, E12, nos, alimentacao e ordem de pinos OK
+item_2: analise unica, identificacao, E12, nos, alimentacao e ordem de pinos OK
+item_3: analise unica, identificacao, E12, nos, alimentacao e ordem de pinos OK
+item_4: analise unica, identificacao, E12, nos, alimentacao e ordem de pinos OK
+item_5: analise unica, identificacao, E12, nos, alimentacao e ordem de pinos OK
+item_6: analise unica, identificacao, E12, nos, alimentacao e ordem de pinos OK
+item_7: atributos e oito terminais em ordem OK

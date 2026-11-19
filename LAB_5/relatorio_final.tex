@@ -1,0 +1,1025 @@
+% ===========================================================================
+% RELATORIO — Roteiro 5, Fontes de Alimentação: Retificação e Regulação
+% ENE0046 Laboratorio de Eletronica 2026/2 — Equipe 1, Turma 04
+%
+% Figuras da simulação individual de Gabriel: pasta gabriel/.
+% ===========================================================================
+\documentclass[11pt,a4paper]{article}
+\input{estilo-relatorio}
+\usepackage{float} % figuras [H]: ficam exatamente onde estão no texto
+
+\newcommand{\nm}{\textit{não medido}}
+
+% --------------------------- IDENTIFICACAO ---------------------------------
+\roteiro{5}{Fontes de Alimentação: Retificação e Regulação}
+\aturma{04}
+
+\autorum{Ana Luísa Reis Nascente}{211045688}
+\autordois{Gabriel de Sousa}{211056000}
+% ---------------------------------------------------------------------------
+
+\begin{document}
+\capa
+
+\begin{resumo}
+Este relatório projeta, simula e monta as quatro etapas de uma fonte linear: retificação em
+meia onda e em ponte, filtro capacitivo e regulação com diodo zener. Na simulação de projeto de
+Ana (\(V_p = 10{,}5\,\text{V}\), \(I_L = 0{,}8\,\text{mA}\), zener de 7,5 V), o filtro de
+\(10\,\mu\text{F}\) deu ripple de \(1{,}38\,\text{V}\) em meia onda e \(0{,}62\,\text{V}\) na
+ponte, e o regulador fixou a carga em \(7{,}47\,\text{V}\), reduzindo o ripple 66 vezes. A
+simulação de Gabriel (carga de 82 k\(\Omega\)), o ripple passou de 1,406 V em meia onda a 0,637 V na ponte; com o regulador, a corrente mínima no zener ficou abaixo de 1 mA. A
+bancada da Equipe~1 (\(R_L = 3{,}3\,\text{k}\Omega\), 1N754 de 6,8 V) foi simulada com os
+componentes medidos e com a resistência de \(50\,\Omega\) do gerador. Na medição, os picos
+ficaram a menos de 2\% da simulação da montagem; o ripple, a até 5\% em meia onda; as
+tensões contínuas, até 6\% acima; e a tensão regulada, em \(6{,}86\,\text{V}\) com carga e
+\(6{,}87\,\text{V}\) sem carga (\(+0{,}4\%\)). A primeira medida da ponte saiu em 60 Hz porque
+as garras de terra dos dois canais curto-circuitaram um diodo, efeito que a simulação reproduz.
+O zener reduziu o ripple só de 0,40 para 0,24 V, porque no vale do filtro sua corrente cai
+para perto do joelho, onde o 1N754 real tem impedância alta; o modelo usado na simulação, de
+joelho abrupto, não reproduz esse efeito.
+\end{resumo}
+
+% ===========================================================================
+\section{Introdução}
+\label{sec:intro}
+
+Quase todo circuito eletrônico precisa de uma tensão contínua e estável, e a rede entrega uma
+senoide de 60 Hz. A fonte linear faz essa conversão em quatro etapas: o transformador reduz a
+amplitude, o retificador deixa a corrente passar num só sentido, o capacitor de filtro sustenta
+a tensão entre os picos e o regulador fixa o valor final, atenuando a ondulação que o filtro
+deixou. Essa ondulação, medida de pico a pico, é o \textit{ripple}. A mesma cadeia está nos
+carregadores, nas fontes de bancada e nas fontes internas de aparelhos que não usam
+chaveamento, e cada etapa cobra um preço: queda de tensão nos diodos, pulsos de corrente altos
+no capacitor e potência dissipada no regulador.
+
+Neste roteiro o transformador é substituído pelo gerador de funções, que fornece uma senoide de
+60 Hz com a amplitude de um secundário. Essa troca tem uma consequência prática: o terra do
+gerador e o do osciloscópio podem coincidir, e na ponte isso impede medir a entrada e a saída
+ao mesmo tempo.
+
+O objetivo deste relatório é verificar, por cálculo, simulação e bancada, o pico, o valor médio
+e o ripple de cada etapa, a corrente nos diodos e a regulação do zener. A
+Seção~\ref{sec:teoria} deduz as expressões usadas; a Seção~\ref{sec:espec} parte da matrícula
+de cada integrante e do número da equipe até os componentes; a Seção~\ref{sec:metodo} descreve
+as simulações, a montagem e a simulação da montagem; a Seção~\ref{sec:resultados} traz os
+resultados; a Seção~\ref{sec:discussao} discute as três comparações e responde às questões do
+roteiro; e a Seção~\ref{sec:conclusao} conclui.
+
+% ===========================================================================
+\section{Fundamentação teórica}
+\label{sec:teoria}
+
+\subsection{O diodo como chave com queda}
+
+O diodo de silício segue a relação exponencial \(i_D = I_S\,(e^{v_D/nV_T} - 1)\): abaixo de
+\(\approx 0{,}5\,\text{V}\) a corrente é desprezível e, a partir daí, cada década de corrente
+pede só \(\approx 60\) a \(80\,\text{mV}\) a mais. Por isso, nas contas de retificador, o diodo
+é tratado como uma chave que conduz com uma queda aproximadamente constante \(V_D\). Essa queda
+depende da corrente: para o 1N4007, \(\approx 0{,}6\,\text{V}\) com poucos mA e
+\(\approx 0{,}7\) a \(0{,}8\,\text{V}\) com dezenas de mA.
+
+\subsection{Retificador de meia onda}
+
+Com uma fonte \(v_i = V_p\sin\omega t\), o diodo conduz só enquanto \(v_i > V_D\), isto é,
+entre os ângulos \(\theta_1\) e \(\pi - \theta_1\), com \(\theta_1 = \arcsin(V_D/V_p)\). Nesse
+intervalo a carga recebe \(v_o = v_i - V_D\); no resto do período, \(v_o = 0\). O pico na carga
+fica uma queda de diodo abaixo da fonte:
+\begin{equation}
+V_{o,pico} = V_p - V_D.
+\label{eq:pico_mo}
+\end{equation}
+O valor médio, que é o que o multímetro em DC lê, vem da integral sobre um período:
+\begin{equation}
+\overline{V_o} = \frac{1}{2\pi}\int_{\theta_1}^{\pi-\theta_1}\!\left(V_p\sin\theta - V_D\right)d\theta
+= \frac{2V_p\cos\theta_1 - V_D(\pi - 2\theta_1)}{2\pi}
+\;\approx\; \frac{V_p}{\pi} - \frac{V_D}{2}.
+\label{eq:media_mo}
+\end{equation}
+Com diodo ideal (\(V_D = 0\)) a expressão se reduz ao \(V_p/\pi\) do roteiro. O termo
+\(V_D/2\) mostra que a queda pesa duas vezes: tira \(V_D\) de cada instante de condução e ainda
+encurta o intervalo em que há condução.
+
+\subsection{Filtro capacitivo e ripple}
+
+Com um capacitor \(C\) em paralelo com \(R_L\), o capacitor se carrega até o pico e, quando
+\(v_i\) cai, o diodo corta, porque o catodo fica mais alto que o anodo. A carga passa a ser
+alimentada só pelo capacitor, que se descarrega até a fonte voltar a superá-lo no ciclo
+seguinte. Se a descarga é lenta em relação ao período (\(R_L C \gg T\)), a corrente na carga
+fica praticamente constante em \(I_L\), e a carga perdida em um intervalo \(T = 1/f\) entre
+picos é \(\Delta Q = I_L T\). Como \(\Delta Q = C\,\Delta V\):
+\begin{equation}
+V_r \approx \frac{I_L}{f\,C},
+\label{eq:ripple}
+\end{equation}
+com \(f = 60\,\text{Hz}\) em meia onda e \(120\,\text{Hz}\) em onda completa. A aproximação
+superestima um pouco o ripple, porque a descarga dura menos que \(T\) (o diodo conduz durante
+parte do período) e porque a descarga é exponencial, desacelerando à medida que a tensão cai.
+Com ripple pequeno, a tensão média na carga fica perto de \(V_{o,pico} - V_r/2\).
+
+\paragraph{Ângulo de condução e pico de corrente.} O diodo só volta a conduzir quando
+\(v_i\) alcança a tensão do capacitor, que caiu \(V_r\). Aproximando a senoide perto do pico
+por uma parábola, \(V_p\cos(\omega\Delta t) \approx V_p(1 - \omega^2\Delta t^2/2)\), o intervalo
+de condução fica
+\begin{equation}
+\omega\,\Delta t \approx \sqrt{2V_r/V_p}.
+\label{eq:conducao}
+\end{equation}
+Nesse intervalo curto o diodo precisa repor toda a carga que \(R_L\) consumiu no período. Com
+a aproximação de pulso triangular do Sedra e Smith, o pico de corrente vale
+\begin{equation}
+i_{D,max} \approx I_L\left(1 + 2\pi\sqrt{2V_p/V_r}\right)\ \text{(meia onda)},\qquad
+i_{D,max} \approx I_L\left(1 + \pi\sqrt{2V_p/V_r}\right)\ \text{(onda completa)}.
+\label{eq:pico_id}
+\end{equation}
+As duas expressões mostram o compromisso do filtro: diminuir o ripple (aumentando \(C\)) encurta
+a condução e aumenta o pico de corrente no diodo e no gerador. Elas supõem que o diodo liga de
+forma abrupta, com \(V_D\) constante. Um diodo real, exponencial, começa a conduzir um pouco
+antes e espalha a mesma carga num intervalo mais longo, e por isso o pico real fica abaixo da
+estimativa.
+
+\subsection{Ponte retificadora}
+
+Na ponte, com a fonte flutuando entre os nós \(ac_a\) e \(ac_b\), conduzem D1 e D2 no
+semiciclo positivo e D3 e D4 no negativo. Nos dois casos a corrente atravessa a carga no mesmo
+sentido, e os picos se repetem a \(2f = 120\,\text{Hz}\). O caminho da corrente passa sempre
+por dois diodos em série, então
+\begin{equation}
+V_{o,pico} = V_p - 2V_D, \qquad
+\overline{V_o} = \frac{2V_p\cos\theta_1 - 2V_D(\pi - 2\theta_1)}{\pi}
+\approx \frac{2V_p}{\pi} - 2V_D, \qquad \theta_1 = \arcsin\frac{2V_D}{V_p}.
+\label{eq:ponte}
+\end{equation}
+Com filtro, a equação~\eqref{eq:ripple} com \(f = 120\,\text{Hz}\) prevê metade do ripple da
+meia onda com o mesmo capacitor e a mesma corrente.
+
+\paragraph{Terra do osciloscópio e a ponte.} As garras de terra das duas pontas do osciloscópio
+são o mesmo nó dentro do aparelho, ligado à terra da rede pelo cabo de força. Na ponte, nenhum
+terminal da fonte coincide com a referência da carga (o nó dos anodos de D2 e D4). Se uma garra
+estiver na referência e outra no terminal \(ac_b\) da fonte (ou se o terminal preto do gerador
+estiver aterrado), os dois nós ficam em curto, D2 deixa de existir e, no semiciclo negativo,
+D4 liga a fonte em curto. A ponte vira um retificador de meia onda, com picos a 60 Hz e uma
+queda só. Por isso, na ponte, mede-se apenas a saída, com uma única ponta.
+
+\subsection{Regulador zener}
+
+Polarizado reversamente além da ruptura, o zener mantém entre seus terminais uma tensão quase
+constante. Um modelo linear por partes descreve esse trecho como uma fonte \(V_{Z0}\) em série
+com uma resistência dinâmica \(r_z\):
+\begin{equation}
+V_Z = V_{Z0} + r_z\,I_Z.
+\label{eq:zener}
+\end{equation}
+No regulador, \(R_S\) liga a saída do filtro \(v_f\) ao nó regulado, e a corrente que o
+atravessa se divide entre a carga e o zener:
+\begin{equation}
+I_{R_S} = \frac{v_f - V_Z}{R_S} = I_L + I_Z.
+\label{eq:rs_corrente}
+\end{equation}
+Como \(I_L = V_Z/R_L\) quase não muda, toda variação de \(v_f\) vira variação de \(I_Z\). Para
+pequenas variações, \(R_S\) e \(r_z \parallel R_L \approx r_z\) formam um divisor, e o ripple na
+carga fica
+\begin{equation}
+\frac{\Delta v_o}{\Delta v_f} \approx \frac{r_z}{R_S + r_z}.
+\label{eq:atenuacao}
+\end{equation}
+Da mesma forma, uma variação \(\Delta I_L\) da carga muda a saída em \(\Delta v_o \approx -r_z\,\Delta I_L\).
+
+A regulação se perde se \(I_Z\) chegar a zero, o que acontece primeiro no vale do ripple, onde
+\(v_f\) é mínima. O projeto escolhe \(R_S\) para que ali ainda circule a corrente mínima
+\(I_{Z,min}\):
+\begin{equation}
+R_S = \frac{V_{min} - V_Z}{I_L + I_{Z,min}},
+\label{eq:rs}
+\end{equation}
+arredondado para baixo, o que aumenta a corrente. O pior caso térmico é sem carga, no pico do
+filtro, quando toda a corrente de \(R_S\) passa pelo zener:
+\begin{equation}
+P_Z = V_Z\,\frac{V_{max} - V_Z}{R_S}.
+\label{eq:pz}
+\end{equation}
+
+\subsection*{Hipóteses}
+
+Queda de diodo constante nas expressões fechadas (o LTspice usa o modelo exponencial do
+1N4007); fonte senoidal ideal nas contas de projeto (o gerador real tem saída de
+\(50\,\Omega\)); descarga do capacitor aproximadamente linear (\(R_LC \gg T\)); zener descrito
+pela equação~\eqref{eq:zener} na região de ruptura; leituras feitas após o primeiro período,
+com o capacitor em regime.
+
+% ===========================================================================
+\section{Especificação e projeto}
+\label{sec:espec}
+
+\subsection{Ana Luísa Reis Nascente}
+
+\begin{espec}
+Matrícula \mat{21/1045688}: A = 2, B = 1, I = 8. \\
+Fonte: senoide de 60 Hz com AB = 21 V de pico a pico, \(V_p = 10{,}5\,\text{V}\). \\
+Zener: BZX84C de tensão nominal mais próxima de \(V_p/\sqrt{2} = 7{,}42\,\text{V}\). \\
+Carga: \(I_L = \text{I} \times 100\,\mu\text{A} = 0{,}8\,\text{mA}\) na tensão regulada. \\
+Diodos 1N4007; resistores e capacitores da série E12; ripple máximo de 1,5 V em meia onda;
+\(I_{Z,min} = 1\,\text{mA}\).
+\end{espec}
+
+Entre as tensões disponíveis (6,2 a 12 V), 7,5 V fica a \(+0{,}08\,\text{V}\) de 7,42 V, e a
+vizinha mais próxima, 6,8 V, a \(-0{,}62\,\text{V}\). No LTspice o modelo é o
+\texttt{BZX84C7V5LY}, com \(B_V = 7{,}485\,\text{V}\). Cada componente foi obtido invertendo a
+expressão correspondente da Seção~\ref{sec:teoria} (Tabela~\ref{tab:projeto_ana}).
+
+\begin{table}[H]
+\centering
+\caption{Projeto de Ana: do parâmetro especificado ao valor E12.}
+\label{tab:projeto_ana}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Componente} & \textbf{Expressão} & \textbf{Ideal} & \textbf{Adotado} & \textbf{Realizado} \\
+\midrule
+\(R_L\) & \(V_Z/I_L = 7{,}5/0{,}8\,\text{m}\) & \(9{,}375\,\text{k}\Omega\) & \(10\,\text{k}\Omega\) (mais próximo) & \(I_L = 0{,}75\,\text{mA}\) \\
+\(C\) & \(I_L/(60 \cdot 1{,}5)\), eq.~\eqref{eq:ripple} & \(8{,}89\,\mu\text{F}\) & \(10\,\mu\text{F}\) (superior) & \(V_r = 1{,}33\,\text{V}\) \\
+\(C\) (item 3) & \(10 \times C\) & — & \(100\,\mu\text{F}\) & \(V_r = 0{,}133\,\text{V}\) \\
+\(R_S\) & eq.~\eqref{eq:rs}, \(V_{min} = 8{,}65\,\text{V}\) (item 5) & \(639\,\Omega\) & \(560\,\Omega\) (inferior) & \(I_Z \geq 1{,}3\,\text{mA}\) previsto \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\(R_L = 9{,}375\,\text{k}\Omega\) fica entre \(8{,}2\,\text{k}\Omega\) (\(-12{,}5\%\)) e
+\(10\,\text{k}\Omega\) (\(+6{,}7\%\)); o roteiro pede o mais próximo. O \(V_{min}\) usado no
+\(R_S\) é o lido na simulação da ponte com filtro (item 5), sem o regulador ligado. Pela
+equação~\eqref{eq:pz}, com \(V_{max} = 9{,}27\,\text{V}\), o zener dissipa
+\(P_Z = 7{,}5 \times 1{,}77/560 = 23{,}7\,\text{mW}\) sem carga, 9\% dos 250 mW do BZX84C.
+
+\subsection{Gabriel de Sousa}
+
+\begin{espec}
+Matrícula \mat{21/1056000}: A = 2, B = 1, I = 0, adotado I = 1. \\
+Fonte: 21 V de pico a pico (\(V_p = 10{,}5\,\text{V}\)); zener BZX84C7V5 (mesmo critério). \\
+Carga: \(I_L = 1 \times 100\,\mu\text{A} = 0{,}1\,\text{mA}\).
+\end{espec}
+
+O valor de referência \(V_p/\sqrt2=7{,}425\,\text{V}\) conduz ao modelo
+\texttt{BZX84C7V5LY}, de 7,5 V. Para a carga ideal de 75 k\(\Omega\), 68 e
+82 k\(\Omega\) estão ambos a 7 k\(\Omega\); adotou-se 82 k\(\Omega\), para não
+ultrapassar a corrente nominal na tensão de 7,5 V.
+\begin{table}[H]
+\centering\small
+\caption{Dimensionamento individual de Gabriel.}
+\begin{tabular}{@{}llll@{}}\toprule
+Componente & Cálculo & Ideal & Adotado \\\midrule
+\(R_L\) & \(7{,}5\,\text{V}/100\,\mu\text{A}\) & 75 k\(\Omega\) & 82 k\(\Omega\) \\
+\(C\), item 2 & \(100\,\mu\text{A}/(60\cdot1{,}5\,\text{V})\) & 1,111 \(\mu\)F & 1,2 \(\mu\)F \\
+\(C\), item 3 & dez vezes o item 2 & 12 \(\mu\)F & 12 \(\mu\)F \\
+\(R_S\) & \((8{,}7839-7{,}5)\,\text{V}/1{,}1\,\text{mA}\) & 1,167 k\(\Omega\) & 1 k\(\Omega\) \\\bottomrule
+\end{tabular}\end{table}
+Na tensão nominal, a carga adotada consome 91,46 \(\mu\)A. O vale de 8,7839 V é
+obtido na ponte filtrada sem regulador. Assim, o cálculo de \(R_S\) não antecipa a
+carga adicional do próprio zener sobre o filtro.
+
+\subsection{Especificação de bancada (Equipe 1)}
+\label{sec:espec_bancada}
+
+A bancada não segue a matrícula. A fonte é a mesma para todas as equipes, 20 V de pico a pico
+em 60 Hz com o gerador em alta impedância, e o zener é o 1N754, de 6,8 V e 500 mW. Para a
+Equipe~1, \(R_L = 3{,}3\,\text{k}\Omega\), o que dá \(I_L = 6{,}8/3{,}3\,\text{k} = 2{,}06\,\text{mA}\).
+O capacitor para ripple de 1,5 V em meia onda sai
+\(C = 2{,}06\,\text{m}/(60 \cdot 1{,}5) = 22{,}9\,\mu\text{F}\); entre os capacitores do
+laboratório (4,7 e 47 µF), o primeiro acima é o de \(47\,\mu\text{F}\), e o ``outro capacitor''
+da seção 4.4 é o de \(4{,}7\,\mu\text{F}\). O \(R_S\) é calculado na hora, pela
+equação~\eqref{eq:rs}, com o \(V_{min}\) medido na própria bancada.
+
+% ===========================================================================
+\section{Metodologia}
+\label{sec:metodo}
+
+Todas as simulações usam o LTspice, com o 1N4007 e os zeners da biblioteca padrão
+(\texttt{standard.dio}), sem a \texttt{ene0046.lib}. Cada arquivo tem uma única análise ativa,
+um transiente de 100 ms (seis períodos) com passo máximo de \(10\,\mu\text{s}\), para não perder
+os pulsos estreitos de corrente nos diodos. As leituras de Ana são feitas entre 50 e 100 ms; as de Gabriel, entre 66,667 e 100 ms. Em ambos os casos as médias abrangem períodos completos em regime. Os gráficos foram
+traçados a partir dos dados exportados pelo LTspice, com cada curva identificada na legenda e os
+valores lidos marcados no próprio gráfico. Os gráficos de Gabriel mostram somente a janela de regime utilizada nas leituras.
+
+\subsection{Simulação de projeto, uma por integrante}
+
+\subsubsection*{Ana Luísa Reis Nascente — matrícula 211045688}
+
+Os seis itens reaproveitam a mesma fonte, \texttt{SINE(0 10.5 60)}, e a mesma carga de
+\(10\,\text{k}\Omega\). Os nós têm nomes descritivos: \texttt{vi} na fonte, \texttt{vo} na carga,
+\texttt{ac\_a} e \texttt{ac\_b} nos terminais da fonte flutuante da ponte e \texttt{vfiltro} na
+saída do filtro do item 6.
+
+\textbf{Itens 1 a 3, meia onda (Figura~\ref{fig:a13c}).} Um 1N4007 em série com a carga. O
+item 2 acrescenta \(C = 10\,\mu\text{F}\) em paralelo com \(R_L\), e o item 3 o mesmo circuito
+com \(100\,\mu\text{F}\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.31\linewidth]{ana/item_1_circuito.png}\hfill
+\includegraphics[width=0.33\linewidth]{ana/item_2_circuito.png}\hfill
+\includegraphics[width=0.33\linewidth]{ana/item_3_circuito.png}
+\caption{Itens 1 a 3: retificador de meia onda sem filtro (esquerda), com
+\(C = 10\,\mu\text{F}\) (centro) e com \(C = 100\,\mu\text{F}\) (direita).}
+\label{fig:a13c}
+\end{figure}
+
+\textbf{Itens 4 e 5, ponte (Figura~\ref{fig:a45c}).} Os quatro 1N4007 em ponte, com a fonte
+flutuante entre \texttt{ac\_a} e \texttt{ac\_b} e o terra do LTspice no nó comum aos anodos de
+D2 e D4, que é a referência da carga. O item 5 acrescenta o capacitor de \(10\,\mu\text{F}\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\linewidth]{ana/item_4_circuito.png}\hspace{0.04\linewidth}
+\includegraphics[width=0.46\linewidth]{ana/item_5_circuito.png}
+\caption{Itens 4 e 5: ponte retificadora sem filtro (esquerda) e com
+\(C = 10\,\mu\text{F}\) (direita). A fonte não tem terminal no terra.}
+\label{fig:a45c}
+\end{figure}
+
+\textbf{Item 6, regulador (Figura~\ref{fig:a6c}).} A ponte com filtro do item 5, cuja saída
+passa a se chamar \texttt{vfiltro}, seguida de \(R_S = 560\,\Omega\) e do
+\texttt{BZX84C7V5LY} em paralelo com a carga, com o catodo no nó \texttt{vo}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\linewidth]{ana/item_6_circuito.png}
+\caption{Item 6: ponte, filtro de \(10\,\mu\text{F}\), \(R_S = 560\,\Omega\) e zener de 7,5 V
+em paralelo com \(R_L = 10\,\text{k}\Omega\).}
+\label{fig:a6c}
+\end{figure}
+
+\subsubsection*{Gabriel de Sousa — matrícula 211056000}
+
+Os seis circuitos usam fonte \texttt{SINE(0 10.5 60)}, diodos 1N4007 e
+\(R_L=82\,\text{k}\Omega\). Os itens 1--3 usam meia onda, respectivamente sem
+capacitor, com 1,2 \(\mu\)F e com 12 \(\mu\)F. Os itens 4 e 5 usam ponte com
+fonte flutuante, sem e com 1,2 \(\mu\)F. O item 6 acrescenta \(R_S=1\,\text{k}\Omega\)
+e o BZX84C7V5LY em paralelo com a carga. As Figuras~\ref{fig:g13c} e~\ref{fig:g46c}
+mostram os esquemáticos originais capturados no LTspice.
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\linewidth]{gabriel/item_1_gui.png}\hfill
+\includegraphics[width=0.48\linewidth]{gabriel/item_2_gui.png}\\
+\includegraphics[width=0.48\linewidth]{gabriel/item_3_gui.png}
+\caption{Gabriel: itens 1 a 3, meia onda sem filtro e com 1,2 e 12 \(\mu\)F.}\label{fig:g13c}\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\linewidth]{gabriel/item_4_gui.png}\hfill
+\includegraphics[width=0.48\linewidth]{gabriel/item_5_gui.png}\\
+\includegraphics[width=0.55\linewidth]{gabriel/item_6_gui.png}
+\caption{Gabriel: itens 4 a 6, ponte sem filtro, com filtro e com regulador.}\label{fig:g46c}\end{figure}
+
+\subsection{Montagem em bancada}
+
+A equipe montou a especificação da Equipe~1. Cada componente foi medido com o multímetro antes
+de ser inserido (Tabela~\ref{tab:componentes}).
+
+\begin{table}[H]
+\centering
+\caption{Componentes da bancada: nominal e medido com o multímetro.}
+\label{tab:componentes}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Componente} & \textbf{Nominal} & \textbf{Medido} & \textbf{Desvio} \\
+\midrule
+\(R_L\) & \(3{,}3\,\text{k}\Omega\) & \(3{,}293\,\text{k}\Omega\) & \(-0{,}2\%\) \\
+\(C\) do filtro (eletrolítico) & \(47\,\mu\text{F}\) & \(49{,}29\,\mu\text{F}\) & \(+4{,}9\%\) \\
+\(C\) da troca na seção 4.4 & \(4{,}7\,\mu\text{F}\) & \(4{,}690\,\mu\text{F}\) & \(-0{,}2\%\) \\
+\(R_S\) & \(470\,\Omega\) & \nm & — \\
+Gerador, sem carga & 20 Vpp, 60 Hz & 20,4 Vpp, 59,5 Hz & \(+2\%\), \(-0{,}8\%\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O gerador foi ajustado para 20 Vpp e 60 Hz em alta impedância e conferido no osciloscópio antes
+de qualquer diodo (Figura~\ref{fig:gerador}). Os ensaios seguiram a ordem do roteiro: meia onda
+com os dois canais (gerador e carga), depois o capacitor; ponte com um único canal na saída,
+depois o capacitor; e por fim \(R_S\) e o zener, retirando a carga por último. O ripple foi lido
+pelo \textit{Measure} (\(V_{pp}\)) do osciloscópio Agilent DSO1002A, e as tensões contínuas com o
+multímetro, que indica o valor médio. As Figuras~\ref{fig:montagens_mo} e~\ref{fig:montagens_pt}
+mostram as montagens.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.4\linewidth]{bancada/osc_gerador.jpg}
+\caption{Gerador sem carga: 20,4 Vpp e 59,5 Hz, dentro dos 5\% admitidos para a condição de
+ensaio.}
+\label{fig:gerador}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.36\linewidth]{bancada/foto_montagem_4.3.jpg}\hspace{0.04\linewidth}
+\includegraphics[width=0.36\linewidth]{bancada/foto_montagem_4.4.jpg}
+\caption{Meia onda: diodo e \(R_L\) (4.3, esquerda) e com o eletrolítico de \(47\,\mu\text{F}\)
+em paralelo com a carga (4.4, direita).}
+\label{fig:montagens_mo}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.31\linewidth]{bancada/foto_montagem_4.5.jpg}\hfill
+\includegraphics[width=0.31\linewidth]{bancada/foto_montagem_4.6.jpg}\hfill
+\includegraphics[width=0.31\linewidth]{bancada/foto_montagem_4.7.jpg}
+\caption{Ponte com os quatro 1N4007 (4.5, esquerda), com o capacitor (4.6, centro) e com
+\(R_S\) e o 1N754 (4.7, direita).}
+\label{fig:montagens_pt}
+\end{figure}
+
+\subsection{Simulação da montagem}
+
+As cinco montagens foram simuladas com os valores medidos da Tabela~\ref{tab:componentes}
+(arquivos em \texttt{Simulação5/montagem/}): fonte de \(V_p = 10{,}2\,\text{V}\), como medido
+em vazio, com os \(50\,\Omega\) de saída do gerador em série, \(R_L = 3{,}293\,\text{k}\Omega\) e
+\(C = 49{,}29\) e \(4{,}690\,\mu\text{F}\). A resistência do gerador entra porque a opção de alta
+impedância só muda a amplitude indicada no painel, não a saída física. O 1N754 não existe na
+biblioteca do LTspice e foi representado pelo \texttt{BZX84C6V8LY}, de mesma tensão nominal; o
+\(R_S\) é o nominal, \(470\,\Omega\). Dois casos extras reproduzem situações da bancada: a ponte
+com a referência da carga ligada ao terminal preto do gerador (a garra do osciloscópio) e o
+regulador com \(R_S = 4{,}7\,\text{k}\Omega\), o resistor colocado na primeira tentativa.
+
+\begin{nota}{Três comparações, três causas diferentes}
+\textbf{Cálculo contra simulação de projeto:} confere a álgebra e mostra o efeito do diodo
+exponencial, que as expressões fechadas aproximam.
+\textbf{Simulação de projeto contra simulação da montagem:} mede o efeito da especificação
+diferente da bancada, dos componentes reais e do gerador real.
+\textbf{Simulação da montagem contra medição:} mostra o que o modelo não representa, como a
+resolução do osciloscópio e a forma de medir.
+\end{nota}
+
+% ===========================================================================
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Projeto de cada integrante}
+
+\subsubsection*{Ana Luísa Reis Nascente}
+
+A Tabela~\ref{tab:sim_ana} reúne o valor calculado e o simulado de cada grandeza. Nas linhas
+de pico e média, o cálculo usa a queda de diodo lida na própria simulação do item 1
+(\(V_D = 0{,}59\,\text{V}\) por diodo).
+
+\begin{table}[H]
+\centering
+\caption{Simulação de projeto de Ana: cálculo contra simulado (leituras entre 50 e 100 ms).}
+\label{tab:sim_ana}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Item} & \textbf{Grandeza} & \textbf{Calculado} & \textbf{Simulado} & \textbf{Desvio} \\
+\midrule
+1 & pico na carga, eq.~\eqref{eq:pico_mo} & 9,91 V & 9,91 V & — \\
+1 & média, \(V_p/\pi\) (diodo ideal) & 3,34 V & 3,07 V & \(-8{,}2\%\) \\
+1 & média, eq.~\eqref{eq:media_mo} com \(V_D\) & 3,05 V & 3,07 V & \(+0{,}6\%\) \\
+2 & ripple, eq.~\eqref{eq:ripple} com \(I_L = 0{,}8\,\text{mA}\) & 1,33 V & 1,38 V & \(+3{,}2\%\) \\
+2 & condução, eq.~\eqref{eq:conducao} & 1,40 ms & 1,57 ms & \(+12\%\) \\
+2 & pico de corrente, eq.~\eqref{eq:pico_id} & 22,9 mA & 18,7 mA & \(-19\%\) \\
+3 & ripple, eq.~\eqref{eq:ripple} com \(I_L = 0{,}8\,\text{mA}\) & 0,133 V & 0,153 V & \(+15\%\) \\
+3 & ripple, eq.~\eqref{eq:ripple} com \(I_L = 0{,}98\,\text{mA}\) (real) & 0,163 V & 0,153 V & \(-6\%\) \\
+3 & condução / pico de corrente & 0,47 ms / 70,5 mA & 0,83 ms / 38,2 mA & — \\
+4 & pico na carga, eq.~\eqref{eq:ponte} & 9,32 V & 9,33 V & \(+0{,}1\%\) \\
+4 & média, \(2V_p/\pi\) (diodos ideais) & 6,68 V & 5,61 V & \(-16\%\) \\
+4 & média, eq.~\eqref{eq:ponte} com \(V_D\) & 5,56 V & 5,61 V & \(+0{,}9\%\) \\
+5 & ripple, eq.~\eqref{eq:ripple}, \(f = 120\,\text{Hz}\) & 0,667 V & 0,618 V & \(-7{,}3\%\) \\
+5 & \(V_{min}\) da saída do filtro & — & 8,65 V & — \\
+5 & pico de corrente em D1, eq.~\eqref{eq:pico_id} & 16,3 mA & 10,7 mA & — \\
+6 & tensão regulada & 7,5 V & 7,47 V & \(-0{,}4\%\) \\
+6 & ripple antes / depois do regulador & — & 1,21 V / 18,4 mV & razão 66 \\
+6 & \(I_Z\) mínima / máxima & 1,3 / 2,4 mA & 0,24 / 2,37 mA & — \\
+6 & \(P_Z\) sem carga, eq.~\eqref{eq:pz} & 23,7 mW & 23,3 mW (pico) & \(-1{,}7\%\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Todos os resultados verificados ficam dentro dos 15\% admitidos. As exceções da tabela
+(\(V_p/\pi\), \(2V_p/\pi\), os picos de corrente e o \(I_{Z,min}\) do item 6) não são falhas do
+circuito, mas limites das aproximações, discutidos na Seção~\ref{sec:discussao}. As figuras a
+seguir mostram cada simulação.
+
+\paragraph{Item 1, meia onda (Figura~\ref{fig:a1g}).} A carga reproduz os semiciclos positivos
+da fonte, 0,59 V mais baixos, e fica em zero nos negativos. A diferença no pico é a queda do
+1N4007 com \(\approx 1\,\text{mA}\) (\(9{,}9\,\text{V}/10\,\text{k}\Omega\)), abaixo dos
+0,7 V usuais porque a corrente é pequena. O valor médio, 3,07 V, fica 8\% abaixo de
+\(V_p/\pi\), e a equação~\eqref{eq:media_mo} explica a diferença: com \(V_D = 0{,}59\,\text{V}\),
+a média cai \(V_D/2 \approx 0{,}3\,\text{V}\), metade por baixar a curva e metade por encurtar a
+condução, que começa só em \(\theta_1 = 3{,}2^\circ\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_1_grafico.png}
+\caption{Item 1: fonte \(V(vi)\) (azul) e carga \(V(vo)\) (vermelho). O pico da carga fica
+0,59 V abaixo do da fonte; a média de 3,07 V está marcada em preto.}
+\label{fig:a1g}
+\end{figure}
+
+\paragraph{Item 2, meia onda com \(10\,\mu\text{F}\) (Figura~\ref{fig:a2g}).} A tensão na
+carga vira um dente de serra: sobe rápido, enquanto o diodo conduz, e cai quase em linha reta
+durante o resto do período, o que confirma a descarga a corrente constante da
+equação~\eqref{eq:ripple}. O ripple, 1,38 V, fica dentro do limite de 1,5 V e a 3,2\% da
+equação. A corrente no diodo é zero quase o tempo todo e aparece em pulsos de 18,7 mA, cerca de
+20 vezes a corrente média de 0,92 mA, que é exatamente a corrente média na carga (o capacitor
+não acumula carga de um período para o outro). O pulso de \(\approx 40\,\text{mA}\) no início é
+a carga inicial do capacitor a partir de zero.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_2_grafico.png}
+\caption{Item 2: em cima, a carga \(V(vo)\) com \(C = 10\,\mu\text{F}\), entre 8,51 e 9,89 V
+(ripple de 1,38 V). Embaixo, a corrente \(I(D1)\) no diodo, em pulsos de 18,7 mA a cada
+16,7 ms.}
+\label{fig:a2g}
+\end{figure}
+
+\paragraph{Item 3, meia onda com \(100\,\mu\text{F}\) (Figura~\ref{fig:a3g}).} Com o capacitor
+dez vezes maior, o ripple cai para 0,153 V, nove vezes menor, e não dez: a saída quase não cai e
+a carga fica em 9,75 V, puxando 0,98 mA em vez dos 0,8 mA do projeto. O diodo volta a conduzir
+mais perto do pico e por menos tempo (0,83 ms contra 1,57 ms), e, como a carga a repor por
+período é praticamente a mesma, o pico de corrente dobra para 38,2 mA. No primeiro ciclo a
+corrente de carga inicial chega a \(\approx 390\,\text{mA}\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_3_grafico.png}
+\caption{Item 3: com \(C = 100\,\mu\text{F}\), a carga \(V(vo)\) fica entre 9,67 e 9,83 V
+(ripple de 0,153 V, em cima), e os pulsos de \(I(D1)\) sobem para 38,2 mA (embaixo). O eixo da
+corrente vai até o pico da carga inicial.}
+\label{fig:a3g}
+\end{figure}
+
+\paragraph{Item 4, ponte (Figura~\ref{fig:a4g}).} A saída tem os dois semiciclos com a mesma
+polaridade, com pico a cada 8,33 ms (120 Hz), e fica em zero por um instante em cada passagem da
+fonte por zero, enquanto \(|v_i| < 2V_D\). O pico, 9,33 V, fica 1,17 V abaixo da fonte, o dobro
+da queda do item 1, porque a corrente atravessa dois diodos. A média, 5,61 V, fica 16\% abaixo
+de \(2V_p/\pi\) pela mesma razão do item 1 em dobro: a equação~\eqref{eq:ponte}, com as duas
+quedas, dá 5,56 V.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_4_grafico.png}
+\caption{Item 4: tensão entre os terminais da fonte \(V(ac\_a, ac\_b)\) (azul) e carga
+\(V(vo)\) (vermelho), com picos de 9,33 V a 120 Hz e média de 5,61 V.}
+\label{fig:a4g}
+\end{figure}
+
+\paragraph{Item 5, ponte com \(10\,\mu\text{F}\) (Figura~\ref{fig:a5g}).} O dente de serra tem
+agora um ciclo a cada 8,33 ms, e o ripple cai para 0,618 V, 0,45 vez o do item 2. A corrente em
+D1 só pulsa a cada 16,7 ms, porque D1 conduz apenas no semiciclo positivo; no negativo, a
+reposição vem de D3. Cada diodo entrega metade da corrente da carga (0,45 mA), e o pico cai para
+10,7 mA. O mínimo da saída do filtro, \(V_{min} = 8{,}65\,\text{V}\), é o dado do projeto de
+\(R_S\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_5_grafico.png}
+\caption{Item 5: em cima, a carga \(V(vo)\) da ponte com \(10\,\mu\text{F}\), entre 8,65 e
+9,27 V (ripple de 0,618 V a 120 Hz). Embaixo, a corrente \(I(D1)\), em pulsos de 10,7 mA a
+60 Hz.}
+\label{fig:a5g}
+\end{figure}
+
+\paragraph{Item 6, regulador zener (Figura~\ref{fig:a6g}).} A saída do filtro (laranja)
+oscila entre 8,01 e 9,22 V, e a carga (vermelho) fica plana em 7,47 V. O painel do meio amplia
+a carga: sobram 18,4 mV de ripple, 66 vezes menos que na entrada do regulador. Pela
+equação~\eqref{eq:atenuacao}, essa razão corresponde a \(r_z \approx 8{,}6\,\Omega\) no modelo
+do BZX84C. O painel de baixo mostra que toda a ondulação foi para a corrente do zener, que
+acompanha \(v_f\) entre 0,24 e 2,37 mA. O mínimo fica abaixo do \(I_{Z,min} = 1\,\text{mA}\)
+de projeto porque o próprio regulador carrega o filtro: a corrente que sai do capacitor sobe de
+0,9 para \(\approx 1{,}95\,\text{mA}\), o ripple do filtro dobra (de 0,62 para 1,21 V) e o vale
+cai de 8,65 para 8,01 V. Mesmo assim o zener não sai da ruptura, e a regulação se mantém.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_6_grafico.png}
+\caption{Item 6. Em cima: saída do filtro \(V(vfiltro)\) (laranja) e carga \(V(vo)\)
+(vermelho, 7,47 V). No meio: a carga ampliada em torno da média, com 18,4 mV de ripple.
+Embaixo: corrente reversa no zener, entre 0,24 e 2,37 mA, comparada ao \(I_{Z,min}\) de
+projeto.}
+\label{fig:a6g}
+\end{figure}
+
+\subsubsection*{Gabriel de Sousa}
+
+A Tabela~\ref{tab:sim_gabriel} compara os cálculos simplificados com as leituras dos
+dois últimos períodos completos, de 66,667 a 100 ms. A corrente nominal de 100 \(\mu\)A
+é usada nas estimativas de ripple; a corrente real varia com a tensão na carga.
+\begin{table}[H]\centering\small
+\caption{Projeto de Gabriel: cálculo e resultados de simulação.}\label{tab:sim_gabriel}
+\begin{tabular}{@{}llrr@{}}\toprule
+Item & Grandeza & Cálculo & Simulação \\\midrule
+1 & pico / média na carga & 10,5 / 3,342 V (ideal) & 9,989 / 3,103 V \\
+2 & ripple / pico de \(I(D1)\) & 1,389 V / --- & 1,406 V / 2,266 mA \\
+3 & ripple / pico de \(I(D1)\) & 0,139 V / --- & 0,156 V / 4,723 mA \\
+4 & pico / média na carga & 10,5 / 6,685 V (ideal) & 9,481 / 5,744 V \\
+5 & ripple / vale na carga & 0,694 V / --- & 0,637 V / 8,784 V \\
+6 & ripple filtro / saída & --- & 1,920 / 0,207 V \\
+6 & \(I_Z\) mínima / máxima & mínimo 1 mA & 0,00150 / 1,712 mA \\
+6 & potência máxima sem carga & 14,41 mW (estimativa) & 13,48 mW \\\bottomrule
+\end{tabular}\end{table}
+\paragraph{Item 1.} A meia onda apresenta pico de 9,989 V, 0,511 V abaixo do pico
+da entrada. A média ideal de 3,342 V supera os 3,103 V simulados devido à queda e
+ao intervalo de corte do diodo.
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{gabriel/item_1_grafico.png}\caption{Meia onda: entrada e tensão na carga.}\end{figure}
+\paragraph{Item 2.} Com 1,2 \(\mu\)F, o ripple é 1,406 V, contra 1,389 V estimado,
+abaixo do limite de 1,5 V. O pico em D1 é 2,266 mA, cerca de 22,7 vezes a corrente
+nominal. Considerando condução acima de 1\% desse pico, a duração é cerca de 10,7\% do período.
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{gabriel/item_2_grafico.png}\caption{Meia onda filtrada: carga e corrente no diodo.}\end{figure}
+\paragraph{Item 3.} Com 12 \(\mu\)F, o ripple cai para 0,156 V e o pico em D1 sobe a
+4,723 mA. Pelo mesmo limiar de 1\%, a condução ocupa aproximadamente 6,1\% do período.
+A estimativa de 0,139 V usa 100 \(\mu\)A, mas a carga a quase 9,83 V consome mais corrente.
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{gabriel/item_3_grafico.png}\caption{Meia onda com capacitor dez vezes maior.}\end{figure}
+\paragraph{Item 4.} A ponte inverte o semiciclo negativo, produzindo picos a 120 Hz.
+A queda até o pico de 9,481 V é de 1,019 V, aproximadamente duas vezes a do item 1,
+pois a corrente atravessa dois diodos. A média simulada é 5,744 V, inferior à ideal de 6,685 V.
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{gabriel/item_4_grafico.png}\caption{Ponte: tensão diferencial de entrada e tensão na carga.}\end{figure}
+\paragraph{Item 5.} Com o mesmo capacitor do item 2, o ripple de 0,637 V é 45,3\%
+do de meia onda, próximo da metade prevista pela frequência dupla. O vale é 8,784 V
+e o pico de corrente em D1 é 1,320 mA; cada diodo da ponte conduz em apenas um dos semiciclos.
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{gabriel/item_5_grafico.png}\caption{Ponte com filtro: tensão na carga e corrente em D1.}\end{figure}
+\paragraph{Item 6.} Ao acrescentar o regulador, o ripple do filtro cresce a 1,920 V e o da
+saída é 0,207 V, redução de 89,2\%. A tensão média na carga é 7,431 V. A corrente
+reversa mínima é 1,50 \(\mu\)A, muito abaixo do 1 mA especificado: no vale o circuito
+não mantém a margem de regulação projetada. O teste sem carga, aproximada por 1 T\(\Omega\),
+fornece potência máxima de 13,48 mW no zener simulado, abaixo de 250 e 500 mW; essa
+comparação não constitui simulação do 1N754.
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{gabriel/item_6_grafico.png}\caption{Regulador: tensões do filtro e da carga e corrente reversa no zener.}\end{figure}
+
+\subsection{Circuito montado}
+
+A Tabela~\ref{tab:montado} compara, para cada grandeza, o projeto com componentes nominais, a
+simulação da montagem e a medição. O erro é da medição em relação à simulação da montagem.
+
+\begin{table}[H]
+\centering
+\caption{Circuito montado: projeto nominal, simulação com componentes medidos e bancada.}
+\label{tab:montado}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Grandeza} & \textbf{Projeto} & \textbf{Sim. montagem} & \textbf{Medido} & \textbf{Erro} \\
+\midrule
+4.3 pico do gerador com carga & 10,0 V & 10,06 V & 9,7 V & \(-3{,}6\%\) \\
+4.3 pico na carga & 9,37 V & 9,43 V & 9,3 V & \(-1{,}4\%\) \\
+4.3 queda no diodo & 0,63 V & 0,63 V & 0,4 V & — \\
+4.4 ripple, 47 µF & 0,73 V\textsuperscript{a} & 0,816 V & 0,78 V & \(-4{,}4\%\) \\
+4.4 DC na carga, 47 µF & 8,91 V & 8,23 V & 8,7 V & \(+5{,}7\%\) \\
+4.4 ripple, 4,7 µF & 5,42 V & 5,39 V & 5,60 V & \(+3{,}9\%\) \\
+4.4 DC na carga, 4,7 µF & 6,54 V & 6,53 V & 6,6 V & \(+1{,}1\%\) \\
+4.5 pico na carga & 8,75 V & 8,82 V & 8,8 V & \(-0{,}2\%\) \\
+4.5 frequência dos picos & 120 Hz & 120 Hz & 120 Hz & 0 \\
+4.5 com a garra na referência & — & 9,43 V, 60 Hz & 9,6 Vpp, 59,9 Hz & \(+1{,}8\%\) \\
+4.6 ripple & 0,37 V\textsuperscript{a} & 0,325 V & 0,40 V & \(+23\%\) \\
+4.6 DC na carga & 8,48 V & 8,10 V & 8,56 V & \(+5{,}7\%\) \\
+4.6 \(V_{min} = \text{DC} - V_r/2\) & 8,29 V & 7,94 V & 8,36 V & \(+5{,}3\%\) \\
+4.6 razão ripple 4.6 / 4.4 & 0,5\textsuperscript{a} & 0,40 & 0,51 & — \\
+4.7 \(R_S\), eq.~\eqref{eq:rs} & 487 \(\Omega\) & 372 \(\Omega\) & 509 \(\Omega\) \(\to\) 470 \(\Omega\) & — \\
+4.7 DC na carga, com \(R_L\) & 6,8 V & 6,83 V & 6,86 V & \(+0{,}4\%\) \\
+4.7 DC na carga, sem \(R_L\) & 6,8 V & 6,84 V & 6,87 V & \(+0{,}4\%\) \\
+4.7 ripple na carga & — & 10,9 mV & 240 mV\textsuperscript{b} & — \\
+4.7 \(P_Z\) sem carga, eq.~\eqref{eq:pz} & 27 mW & 21 mW (pico) & 28 mW\textsuperscript{c} & — \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\footnotesize
+\textsuperscript{a} Equação~\eqref{eq:ripple} com \(I_L = 2{,}06\,\text{mA}\) e \(C = 47\,\mu\text{F}\) nominal.
+\textsuperscript{b} Zener perto do joelho no vale do ripple; o modelo do BZX84C não reproduz (Seção~\ref{sec:disc_montagem}).
+\textsuperscript{c} Calculado com os valores medidos: \(6{,}87 \times (8{,}76 - 6{,}87)/470\).
+\end{table}
+
+\paragraph{Instrumentos e incerteza.} O DSO1002A digitaliza com 8 bits em 8 divisões
+verticais: cada passo vale 1/32 da escala, isto é, 62,5 mV a 2 V/div e 31 mV a 1 V/div. Como
+o \(V_{pp}\) do \textit{Measure} é a diferença entre o maior e o menor ponto, ele soma o ruído
+e um passo de quantização em cada extremo, e por isso tende a ler para mais quando o sinal
+ocupa pouco da tela. O multímetro lê a DC com resolução de 10 mV.
+
+\paragraph{4.3, meia onda.} Com os dois canais em DC, a carga (verde) mostra só os semiciclos
+positivos, em fase com o gerador (amarelo), e zero nos negativos
+(Figura~\ref{fig:osc43}). Os picos lidos foram 9,7 V no gerador, já com carga, e 9,3 V na
+carga: queda de 0,4 V no diodo. A Figura~\ref{fig:mont_mo} (em cima) sobrepõe esses valores à
+simulação da montagem, que dá 10,06 e 9,43 V.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\linewidth]{bancada/osc_4.3.jpg}
+\caption{Seção 4.3: gerador (amarelo, CH1) e carga (verde, CH2), ambos em DC a 10 V/div e
+5 ms/div. O \textit{Measure} lê o CH1: 20,0 Vpp e 60,2 Hz.}
+\label{fig:osc43}
+\end{figure}
+
+\paragraph{4.4, meia onda com filtro.} Com o eletrolítico de \(47\,\mu\text{F}\), a carga em
+acoplamento AC mostra o dente de serra a 60 Hz (Figura~\ref{fig:osc44}, esquerda): ripple de
+0,78 V e DC de 8,7 V no multímetro. Na mesma tela, o topo da senoide do gerador ficou achatado
+e o \(V_{pp}\) do CH1 caiu de 20,0 para 19,2 V: é a queda nos \(50\,\Omega\) do gerador durante
+os pulsos de corrente do diodo, que a simulação estima em 25 mA. Com o capacitor de
+\(4{,}7\,\mu\text{F}\), o ripple subiu para 5,60 V e a DC caiu para 6,6 V
+(Figura~\ref{fig:osc44}, direita).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.4_47u.jpg}\hfill
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.4_4u7.jpg}
+\caption{Seção 4.4: gerador (amarelo, 10 V/div) e carga em AC (verde). Esquerda: com
+\(47\,\mu\text{F}\), a 1 V/div, ripple de 0,78 V e topo do gerador achatado (19,2 Vpp).
+Direita: com \(4{,}7\,\mu\text{F}\), a 10 V/div, ripple de 5,60 V.}
+\label{fig:osc44}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{montagem/montagem_meia_onda.png}
+\caption{Simulação da montagem de meia onda, com os componentes medidos e o gerador de
+\(50\,\Omega\) (linhas contínuas), e os valores medidos (linhas pontilhadas e setas). Em cima:
+picos do gerador e da carga (4.3). No meio e embaixo: carga com \(49{,}29\) e
+\(4{,}690\,\mu\text{F}\) (4.4), com a média simulada tracejada.}
+\label{fig:mont_mo}
+\end{figure}
+
+\paragraph{4.5, ponte.} A primeira medida, com os dois canais ainda ligados, mostrou uma meia
+onda: picos de 9,6 V a 59,9 Hz, com a saída em zero metade do período
+(Figura~\ref{fig:osc45}, esquerda). Com o CH1 retirado do circuito e só o CH2 na saída (ponta
+em \texttt{vo}, garra na referência), apareceu a onda completa: picos de 8,8 V a 120 Hz
+(Figura~\ref{fig:osc45}, direita). A queda em relação aos 10 V do gerador foi de 1,2 V. A
+Figura~\ref{fig:mont_pt} mostra os dois casos simulados: a ponte (120 Hz, 8,82 V) e a ponte
+com a referência ligada ao terminal preto do gerador (60 Hz, 9,43 V).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.5_curto_garra.jpg}\hfill
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.5.jpg}
+\caption{Seção 4.5. Esquerda: com as garras dos dois canais no circuito, a ponte se comporta
+como meia onda (9,60 Vpp, 59,9 Hz). Direita: com um único canal na saída, onda completa
+(8,80 Vpp, 120 Hz, a 5 V/div).}
+\label{fig:osc45}
+\end{figure}
+
+\paragraph{4.6, ponte com filtro.} A primeira leitura repetiu o problema da 4.5 (60 Hz e
+0,80 V de ripple, igual à meia onda) e foi descartada. Com um único canal, o ripple ficou em
+0,40 V, com cerca de 14 ondulações em 120 ms, ou seja, \(\approx 120\,\text{Hz}\)
+(Figura~\ref{fig:osc46}). O sinal ocupa só 0,2 divisão a 2 V/div, e o \textit{Measure} não
+conseguiu indicar a frequência. A DC foi de 8,56 V, e \(V_{min} = 8{,}56 - 0{,}40/2 = 8{,}36\,\text{V}\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.6_curto_garra.jpg}\hfill
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.6.jpg}
+\caption{Seção 4.6. Esquerda: leitura descartada, com dois canais no circuito (ripple de
+0,80 V a 59,5 Hz, como em meia onda). Direita: um único canal, ripple de 0,40 V a
+\(\approx 120\,\text{Hz}\), a 2 V/div e 10 ms/div.}
+\label{fig:osc46}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{montagem/montagem_ponte.png}
+\caption{Simulação da montagem da ponte (linhas contínuas) e valores medidos (pontilhados).
+Em cima: ponte com o osciloscópio isolado, 120 Hz. No meio: ponte com a referência da carga
+ligada ao terra do gerador, que põe D2 em curto e reproduz a primeira medida (60 Hz). Embaixo:
+ponte com \(49{,}29\,\mu\text{F}\) (4.6).}
+\label{fig:mont_pt}
+\end{figure}
+
+\paragraph{4.7, regulador zener.} Com o \(V_{min}\) medido, a equação~\eqref{eq:rs} dá
+\(R_S = (8{,}36 - 6{,}8)/(2{,}065 + 1)\,\text{mA} = 509\,\Omega\), e o resistor adotado foi o de
+\(470\,\Omega\). Na primeira tentativa entrou um resistor de \(4{,}7\,\text{k}\Omega\) (amarelo,
+violeta, vermelho, em vez de marrom): a carga ficou em \(\approx 2{,}8\,\text{V}\) e o ripple
+caiu só para 160 mV, 0,40 vez o do filtro (Figura~\ref{fig:osc47}, esquerda). Essa razão é a do
+divisor \(R_L/(R_S + R_L)\) com \(R_S \approx 4{,}9\,\text{k}\Omega\), sinal de que o zener
+estava cortado. Com \(470\,\Omega\), a carga ficou em 6,86 V e, sem \(R_L\), em 6,87 V. A tela
+de ripple mostra 240 mV a 120 Hz, contra 0,40 V na saída do filtro (Figura~\ref{fig:osc47}, direita). A
+Figura~\ref{fig:mont_z} traz a simulação da montagem.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.7_tentativa_RS_errado.jpg}\hfill
+\includegraphics[width=0.47\linewidth]{bancada/osc_4.7_ripple.jpg}
+\caption{Seção 4.7. Esquerda: com \(R_S = 4{,}7\,\text{k}\Omega\), carga em DC a
+\(\approx 2{,}8\,\text{V}\) e 160 mV de ripple (1 V/div): o zener não conduz. Direita: com
+\(R_S = 470\,\Omega\), ripple de 240 mV na carga a 120 Hz (500 mV/div), contra 0,40 V na saída do
+filtro.}
+\label{fig:osc47}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{montagem/montagem_zener.png}
+\caption{Simulação da montagem do regulador. Em cima: saída do filtro (laranja), carga com
+\(R_S = 470\,\Omega\) (vermelho, 6,83 V) e com \(R_S = 4{,}7\,\text{k}\Omega\) (cinza,
+3,48 V, zener cortado); a linha pontilhada é a DC medida, 6,86 V. Embaixo: ripple na carga
+com e sem \(R_L\), em torno da média.}
+\label{fig:mont_z}
+\end{figure}
+
+% ===========================================================================
+\section{Discussão}
+\label{sec:discussao}
+
+\subsection{Cálculo contra simulação de projeto}
+
+\paragraph{Picos e médias.} Com a queda de diodo, as equações~\eqref{eq:pico_mo},
+\eqref{eq:media_mo} e~\eqref{eq:ponte} acertam o simulado a menos de 1\%. As fórmulas do roteiro,
+\(V_p/\pi\) e \(2V_p/\pi\), erram 8\% e 16\% pela única razão de suporem diodos ideais, e o erro
+dobra na ponte porque são duas quedas em série.
+
+\paragraph{Ripple.} A equação~\eqref{eq:ripple} fica a 3\% e 7\% do simulado nos itens 2 e 5,
+mas depende de qual \(I_L\) se usa. O projeto usa a corrente na tensão regulada (0,8 mA), e a
+carga sem regulador fica em 9 a 10 V e puxa mais. No item 3 isso leva o erro a 15\%; com a
+corrente real (0,98 mA), o erro cai para \(-6\%\), e o sinal negativo é o esperado, porque a
+descarga dura menos que um período.
+
+\paragraph{Corrente nos diodos.} A equação~\eqref{eq:pico_id} superestima o pico em 19\% (item
+2), 46\% (item 3) e 34\% (item 5). A causa é a suposição de diodo que liga de forma abrupta. O
+diodo exponencial começa a conduzir antes e conduz por mais tempo que o previsto pela
+equação~\eqref{eq:conducao} (1,57 contra 1,40 ms; 0,83 contra 0,47 ms; 1,36 contra 0,97 ms). A
+prova é que o produto pico \(\times\) duração, proporcional à carga entregue por pulso, se
+conserva: \(22{,}9 \times 1{,}40 = 32\) contra \(18{,}7 \times 1{,}57 = 29\,\text{mA}\cdot\text{ms}\)
+no item 2, e \(70{,}5 \times 0{,}47 = 33\) contra \(38{,}2 \times 0{,}83 = 32\) no item 3. A
+estimativa erra mais quanto mais curto o pulso, porque aí a parte exponencial do início da
+condução pesa mais.
+
+\paragraph{Regulador.} A tensão regulada fica a 0,4\% do nominal (o modelo tem
+\(B_V = 7{,}485\,\text{V}\)). O \(I_{Z,min}\) simulado, 0,24 mA, fica abaixo do 1 mA de projeto
+porque a equação~\eqref{eq:rs} foi aplicada com o \(V_{min}\) do filtro sem o regulador, como
+manda o roteiro, e o regulador dobra a corrente drenada do filtro. Para garantir 1 mA de fato,
+seria preciso usar o vale do filtro já carregado (8,01 V), o que levaria a \(R_S \approx 270\,\Omega\),
+ou um capacitor maior. A regulação não se perdeu porque \(I_Z\) não chegou a zero.
+
+\paragraph{Projeto de Gabriel e comparação.} A menor corrente nominal de Gabriel não
+implica ripple muito menor que o de Ana: os capacitores também foram dimensionados menores
+(1,2 contra 10 \(\mu\)F). Em meia onda, os ripples são 1,406 e 1,38 V; os picos de
+corrente são 2,266 e 18,7 mA, respectivamente. Em Gabriel, conectar o regulador aumenta o
+ripple do filtro de 0,637 para 1,920 V e reduz a corrente mínima no zener a 1,50 \(\mu\)A,
+contra 1 mA exigido. O ensaio diagnóstico com 12 \(\mu\)F reduz o ripple de saída para
+4,88 mV, mas ainda apresenta mínimo de 0,912 mA; portanto não comprova o requisito de 1 mA.
+
+\subsection{Simulação de projeto contra simulação da montagem}
+
+As duas simulações não descrevem o mesmo circuito: a de projeto segue a matrícula
+(\(V_p = 10{,}5\,\text{V}\), \(I_L = 0{,}8\,\text{mA}\), zener de 7,5 V) e a da montagem segue a
+especificação da Equipe~1 (\(V_p = 10{,}2\,\text{V}\), \(I_L \approx 2{,}1\,\text{mA}\), 6,8 V),
+com o gerador real. O comportamento qualitativo coincide em todas as etapas. Três diferenças
+têm causa clara:
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Queda maior no diodo} (0,63 contra 0,59 V na meia onda sem filtro), porque a carga
+de \(3{,}3\,\text{k}\Omega\) puxa três vezes mais corrente que a de \(10\,\text{k}\Omega\).
+\item \textbf{Saída de \(50\,\Omega\) do gerador.} Sem filtro, a corrente é de poucos mA e a
+queda, de 0,15 V. Com filtro, os pulsos de 15 a 25 mA derrubam o pico do gerador para 9,3 V
+(4.4) e 9,6 V (4.6), e as DCs simuladas caem de 9,12 para 8,23 V (4.4) e de 8,68 para 8,10 V
+(4.6) em relação a uma fonte ideal. O projeto nominal, que supõe fonte ideal, não prevê esse
+efeito.
+\item \textbf{Razão entre o ripple da ponte e o da meia onda.} A equação~\eqref{eq:ripple}
+prevê 0,5; a simulação de projeto dá 0,45 e a da montagem, 0,40 (0,44 com fonte ideal). Abaixo de
+0,5 nas duas, por dois motivos: a ponte entrega uma queda de diodo a menos de tensão e, portanto,
+menos corrente à carga; e o capacitor descarrega durante \(T - \Delta t\), e o tempo de condução
+\(\Delta t\) é uma fração maior dos 8,33 ms da ponte que dos 16,7 ms da meia onda. A saída de
+\(50\,\Omega\) acentua o efeito, porque arredonda o topo da senoide e alonga a condução.
+\end{itemize}
+
+No regulador, a simulação da montagem prevê \(I_Z\) entre 0,2 e 0,9 mA com carga, de novo
+abaixo de 1 mA pelo mesmo motivo do projeto de Ana. Com o \(V_{min}\) da montagem (7,94 V), o
+\(R_S\) calculado seria \(372\,\Omega\), e não \(509\,\Omega\).
+
+\subsection{Simulação da montagem contra medição}
+\label{sec:disc_montagem}
+
+\paragraph{Picos (4.3 e 4.5).} O pico na carga ficou a \(-1{,}4\%\) (meia onda) e \(-0{,}2\%\)
+(ponte) da simulação. A queda medida na meia onda, 0,4 V contra 0,63 V simulados, é a
+diferença entre duas leituras de \(V_{max}\) a 2 V/div, cada uma com resolução de 62,5 mV e
+ruído somado: a incerteza da diferença é de \(\pm 0{,}15\,\text{V}\), que não basta para afirmar
+que o diodo real cai menos que o modelo. A queda medida na ponte (1,2 V) é coerente com duas
+quedas de 0,6 V.
+
+\paragraph{Ripple (4.4 e 4.6).} Em meia onda, o ripple ficou a \(-4{,}4\%\) e \(+3{,}9\%\) da
+simulação, dentro dos 15\%. Na ponte, a medida (0,40 V) ficou 23\% acima. A causa é a leitura: a
+2 V/div, o ripple de 0,33 V ocupa 5 passos de quantização de 62,5 mV, e o \(V_{pp}\) do
+\textit{Measure}, que soma um passo e o ruído em cada extremo, tende a ler 0,06 a 0,12 V a
+mais. A leitura correta pediria o canal em AC a 100 ou 200 mV/div, como estava previsto. A
+diferença também cabe entre os dois limites do modelo do gerador (0,325 V com
+\(50\,\Omega\), 0,374 V com fonte ideal), o que reforça que a causa é a resolução e não o
+circuito.
+
+\paragraph{Tensões contínuas (4.4 e 4.6).} As DCs medidas ficaram 5,7\% acima da simulação com
+gerador de \(50\,\Omega\) e abaixo da simulação com fonte ideal (8,7 V entre 8,23 e 9,12 V; 8,56 V
+entre 8,10 e 8,68 V). A causa é a saída do gerador: o achatamento do CH1 na
+Figura~\ref{fig:osc44} confirma a queda interna durante os pulsos, mas a amplitude com carga
+fica entre os dois modelos, o que indica que a saída real do gerador não se comporta como uma
+fonte com \(50\,\Omega\) exatos com essas correntes pulsadas. A diferença também move o
+\(V_{min}\) medido (8,36 V contra 7,94 V simulados) e, com ele, o \(R_S\) calculado (509
+contra \(372\,\Omega\)).
+
+\paragraph{A ponte e o terra do osciloscópio.} A primeira medida da 4.5 (9,6 Vpp a 59,9 Hz) e a
+da 4.6 (0,80 V de ripple a 59,5 Hz) coincidem com a simulação da ponte com a referência ligada
+ao terminal preto do gerador (9,43 V a 60 Hz; e ripple igual ao da meia onda). A causa foi a
+garra de terra do CH1, que continuava presa ao terminal preto do gerador, herdada da montagem de
+meia onda: com a garra do CH2 na referência da carga, as duas garras, que são o mesmo nó dentro do
+osciloscópio, curto-circuitaram D2. Com o CH1 removido, a ponte voltou a funcionar com a garra
+do CH2 na referência, o que indica que, nessa bancada, o terminal preto do gerador não estava
+ligado ao terra do osciloscópio.
+
+\paragraph{Tensão regulada (4.7).} A DC na carga, 6,86 V com \(R_L\) e 6,87 V sem \(R_L\), ficou a
+\(+0{,}4\%\) da simulação e a \(+0{,}9\%\) dos 6,8 V nominais do 1N754. A retirada da carga muda
+a corrente média no zener de \(\approx 1{,}1\) para \(\approx 3{,}2\,\text{mA}\) e a saída em 10 mV, o que dá
+\(r_z \approx 5\,\Omega\) (entre 0 e \(10\,\Omega\), pela resolução de 10 mV do multímetro), na ordem do especificado para o 1N754 (\(7\,\Omega\) a 20 mA). Com
+esse \(r_z\), a equação~\eqref{eq:atenuacao} preveria só \(0{,}40 \times 5/475 \approx 4\,\text{mV}\)
+de ripple na carga. Esse valor, porém, vale para a faixa de corrente que as duas medidas
+contínuas exploram, acima de 1 mA.
+
+\paragraph{Ripple na saída do regulador (4.7).} O ripple na carga caiu de 0,40 V (saída do
+filtro, seção 4.6) para 0,24 V: o zener eliminou só 40\% dele, contra 97\% na simulação da
+montagem (10,9 mV). A razão \(0{,}24/0{,}40 = 0{,}6\), pela equação~\eqref{eq:atenuacao},
+corresponde a uma impedância média do zener de \(\approx 700\,\Omega\) ao longo do período, cem
+vezes o \(r_z\) medido acima de 1 mA. A causa está no vale do ripple. O \(R_S\) foi calculado com
+o \(V_{min}\) do filtro sem o regulador (8,36 V); com o regulador ligado, o filtro passa a
+fornecer também a corrente do zener, o vale cai, e a corrente em \(R_S\) quase só cobre a carga:
+a simulação da montagem dá \(I_Z\) mínima de 0,2 mA, abaixo do \(I_{Z,min}\) de 1 mA. Nessa
+corrente o zener está no joelho da curva, onde o datasheet do 1N754 especifica a impedância
+\(Z_{ZK}\) (a 0,25 mA) na ordem de centenas de ohms, contra \(7\,\Omega\) a 20 mA. A cada vale,
+portanto, o zener quase deixa de regular, e a saída afunda junto com o filtro. O modelo
+\texttt{BZX84C6V8LY} tem o joelho muito mais abrupto e mantém a impedância baixa até
+\(\approx 0{,}2\,\text{mA}\), por isso a simulação não mostra o efeito. As medidas contínuas não
+o revelam porque comparam correntes médias de 1,1 e 3,2 mA, já fora do joelho. Para regular de
+fato, \(R_S\) teria de ser menor, calculado com o vale do filtro já carregado, ou o capacitor
+maior.
+
+\subsection{Questões do roteiro}
+
+\paragraph{4.3: quanto o pico da carga ficou abaixo do pico do gerador?} 0,4 V (9,7 contra
+9,3 V), contra 0,63 V na simulação da montagem e 0,59 V na simulação de projeto. A diferença
+cabe na incerteza de \(\pm 0{,}15\,\text{V}\) da leitura (Seção~\ref{sec:disc_montagem}).
+
+\paragraph{4.4: ripple contra a equação 1 e a simulação; o que mudou com o outro capacitor?}
+Com \(47\,\mu\text{F}\), 0,78 V medidos contra 0,70 V da equação~\eqref{eq:ripple} (com o
+\(C\) medido) e 0,82 V simulados. A equação fica abaixo porque usa \(I_L\) a 6,8 V, e a carga
+sem regulador está a 8,7 V. Com \(4{,}7\,\mu\text{F}\), dez vezes menor, o ripple subiu para
+5,60 V (sete vezes, e não dez) e a DC caiu 2,1 V. A equação daria 7,3 V, mais que a metade do
+pico: com uma descarga desse tamanho a corrente na carga deixa de ser constante e a descarga
+exponencial passa a frear a queda, por isso o aumento é menor que dez vezes. Em compensação, o
+pico de corrente no diodo cai de 25 para 15 mA (simulação), porque a condução fica mais longa.
+
+\paragraph{4.5: por que 120 Hz, e por que a queda é maior que na 4.3?} Os dois semiciclos
+chegam à carga com a mesma polaridade (D1 e D2 num, D3 e D4 no outro), e há um pico a cada
+meio período da rede. A queda foi de 1,2 V contra 0,4 V na meia onda porque a corrente atravessa
+dois diodos em série em cada semiciclo.
+
+\paragraph{4.6: o ripple caiu à metade em relação à 4.4?} Sim: 0,40 contra 0,78 V, razão 0,51,
+como a equação~\eqref{eq:ripple} prevê. A razão simulada é 0,40, e a medida de 4.6 lê para mais
+pela quantização (Seção~\ref{sec:disc_montagem}). Além da frequência, mudaram duas coisas: a
+ponte entrega \(\approx 0{,}6\,\text{V}\) a menos (uma queda de diodo a mais), o que reduz a
+corrente na carga, e a queda no gerador é menor, porque os pulsos de corrente são menos intensos.
+
+\paragraph{4.7: que fração do ripple o zener eliminou; a tensão é a nominal; onde o zener
+deixaria de conduzir; corrente e potência sem carga.} O zener eliminou 40\% do ripple (de
+0,40 para 0,24 V), bem menos que os 97\% da simulação da montagem. A tensão regulada, 6,86 V, é a
+nominal a menos de 1\%. O ripple não foi eliminado porque o zener quase deixou de conduzir no
+vale do ripple do filtro: ali \(v_f\) é mínima, a corrente em \(R_S\) mal cobre a carga e
+\(I_Z\) cai para \(\approx 0{,}2\,\text{mA}\) (simulação da montagem), no joelho da curva, onde a
+impedância do 1N754 é de centenas de ohms. Isso acontece porque \(R_S\) foi dimensionado com o
+\(V_{min}\) medido sem o regulador, e o regulador, ao drenar a corrente do zener, baixa o vale do
+filtro (Seção~\ref{sec:disc_montagem}). Sem carga, toda a corrente de \(R_S\) vai para o zener:
+\(I_Z \approx (8{,}76 - 6{,}87)/470 = 4{,}0\,\text{mA}\) no pico do filtro e
+\(P_Z = 6{,}87 \times 4{,}0\,\text{m} = 28\,\text{mW}\), 6\% dos 500 mW do 1N754 e 11\% dos
+250 mW do BZX84C.
+
+\paragraph{Por que o osciloscópio não mede a entrada e a saída da ponte ao mesmo tempo?}
+Porque as garras de terra dos dois canais são o mesmo nó, e na ponte a referência da saída e os
+terminais da fonte são nós diferentes. Medir os dois ao mesmo tempo liga a referência a um
+terminal da fonte e põe um diodo em curto. A bancada demonstrou isso: com as duas pontas, a ponte
+virou meia onda (60 Hz); com uma só, voltou a 120 Hz.
+
+\subsection{Hipóteses}
+
+A queda de diodo constante falhou onde o pulso de corrente é curto, como previsto; nas
+grandezas de tensão, a correção pela queda bastou. A hipótese de fonte ideal falhou com filtro:
+a saída de \(50\,\Omega\) do gerador é a maior causa de diferença entre o projeto nominal e a
+bancada. A descarga linear vale para ripple pequeno e falhou, como esperado, com
+\(4{,}7\,\mu\text{F}\). O modelo linear do zener valeu acima de 1 mA (\(r_z \approx 5\,\Omega\))
+e falhou no vale do ripple, onde a corrente caiu ao joelho.
+
+% ===========================================================================
+\section{Conclusão}
+\label{sec:conclusao}
+
+A simulação de projeto de Ana cumpriu a especificação da matrícula: ripple de 1,38 V em meia
+onda (limite de 1,5 V), 0,62 V na ponte e tensão regulada de 7,47 V, com o ripple reduzido 66
+vezes. As expressões com a queda de diodo previram picos e médias a menos de 1\%; as fórmulas
+de diodo ideal erraram até 16\%, e a estimativa de pico de corrente errou até 46\% por supor
+condução abrupta. Na bancada, os picos ficaram a menos de 2\% da simulação da montagem, o ripple
+em meia onda a menos de 5\% e as tensões contínuas a 6\%, diferença atribuída à saída do
+gerador. A ponte demonstrou na prática o problema do terra comum: com as duas pontas, virou meia
+onda. O regulador fixou a carga em 6,86 V com carga e 6,87 V sem carga, mas eliminou só 40\% do
+ripple: no vale do filtro a corrente no zener caiu ao joelho, consequência de \(R_S\) ter sido
+calculado com o \(V_{min}\) do filtro sem o regulador. A simulação não mostrou esse efeito porque o
+modelo do BZX84C tem joelho abrupto. A principal limitação de medida foi o ripple da ponte, lido
+em escala grossa demais.
+
+% ===========================================================================
+\section{Referências}
+
+\sloppy
+\begin{referencias}
+\item SEDRA, A.~S.; SMITH, K.~C. \emph{Microeletrônica}. 5.~ed. São Paulo: Pearson
+      Prentice Hall, 2007. Capítulo 3, retificadores com filtro capacitivo e regulador zener.
+\item VISHAY. \emph{1N4001 thru 1N4007: General Purpose Plastic Rectifier}. Datasheet.
+\item ONSEMI. \emph{1N746A--1N759A: Zener Voltage Regulators, 500 mW}. Datasheet.
+\item AGILENT TECHNOLOGIES. \emph{DSO1000 Series Oscilloscopes: User's Guide}.
+\item UNIVERSIDADE DE BRASÍLIA. \emph{ENE0046 Laboratório de Eletrônica, Roteiro 5: Fontes de
+      Alimentação, Retificação e Regulação}. Brasília, 2026.
+\end{referencias}
+
+\end{document}

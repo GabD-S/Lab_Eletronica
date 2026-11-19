@@ -1,0 +1,6 @@
+LTspice 26.0.2; 22/10/2026
+6/6 simulacoes concluidas.
+6/6 netlists: topologia, modelos, fonte, valores E12, ausencia de nos NC/Nxxx e unica analise conferidos.
+6/6 capturas da interface inspecionadas; textos sem sobreposicao, ponte simetrica e alimentacao flutuante.
+Medidas de 66,666667 a 100 ms.
+RESSALVA: item 6 segue o calculo prescrito, mas nao sustenta Iz >= 1 mA. Ver ../LEIA-ME.md.

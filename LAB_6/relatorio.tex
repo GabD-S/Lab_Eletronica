@@ -1,0 +1,973 @@
+% ===========================================================================
+% RELATORIO — Roteiro 6, Osciladores: Astável e Conformação de Onda
+% ENE0046 Laboratorio de Eletronica 2026/2 — Equipe 1, Turma 04
+%
+% Figuras da simulação individual de Gabriel: pasta gabriel/.
+% ===========================================================================
+\documentclass[11pt,a4paper]{article}
+\input{estilo-relatorio}
+\usepackage{float} % figuras [H]: ficam exatamente onde estão no texto
+
+\newcommand{\nm}{\textit{não medido}}
+
+% --------------------------- IDENTIFICACAO ---------------------------------
+\roteiro{6}{Osciladores: Astável e Conformação de Onda}
+\aturma{04}
+
+\autorum{Ana Luísa Reis Nascente}{211045688}
+\autordois{Gabriel de Sousa}{211056000}
+% ---------------------------------------------------------------------------
+
+\begin{document}
+\capa
+
+\begin{resumo}
+Este relatório projeta, simula e monta um gerador de funções com amplificadores operacionais
+LM741: um comparador com histerese, um gerador de ondas quadrada e triangular e um conformador a
+diodos que aproxima a triangular de uma senoide. Na simulação de projeto de Ana
+(\(R_1 = 8\,\text{k}\Omega\), \(R_2 = 21{,}3\,\text{k}\Omega\)), os limiares do comparador ficaram
+em \(\pm 5{,}24\,\text{V}\), a 0,4\% da teoria; o gerador oscilou em 20,22 Hz (+0,2\%) e o
+conformador produziu uma senoide com distorção harmônica total de 1,50\%, dominada pelo
+terceiro harmônico. Na simulação de Gabriel, o oscilador atingiu 157,1 Hz e o conformador produziu uma saída de pico de 5,89 V, com THD de aproximadamente 8,5\%.
+Na bancada, montada com a especificação da Equipe~1, a frequência medida foi 16,0 Hz com
+\(R_3 = 33\,\text{k}\Omega\) e 52,1 Hz com \(10\,\text{k}\Omega\), cuja razão (3,26) reproduz a
+razão entre os resistores medidos (3,27). O amplificador levou a triangular a
+\(13{,}7\,\text{V}\) de pico, já na saturação, e o conformador limitou a saída em 8,70 V,
+a 0,1\% da simulação da montagem. A curva de transferência no modo XY e o ensaio com o
+capacitor dez vezes menor não foram registrados; as quebras foram estimadas a partir da forma
+de onda no tempo e concordam com a simulação dentro de \(\approx 0{,}5\,\text{V}\).
+\end{resumo}
+
+% ===========================================================================
+\section{Introdução}
+\label{sec:intro}
+
+Todo laboratório de eletrônica tem um gerador de funções: um instrumento que, sem nenhum sinal
+de entrada, produz ondas quadradas, triangulares e senoidais com frequência e amplitude
+ajustáveis. Os geradores analógicos clássicos, como o circuito integrado XR-2206, fazem isso
+exatamente com os três blocos estudados aqui: um oscilador de relaxação que produz a quadrada e a
+triangular ao mesmo tempo, e uma rede não linear que arredonda a triangular até ela se parecer com
+uma senoide. A mesma ideia aparece em conversores tensão--frequência, em moduladores PWM, que
+comparam um sinal com uma rampa triangular, e na geração de varredura de osciloscópios analógicos.
+
+O ponto de partida é uma mudança de sinal. Nos roteiros anteriores a realimentação levava a
+saída do amplificador operacional à entrada inversora, e o circuito convergia para o curto
+virtual. Aqui a realimentação vai à entrada não inversora: o desvio entre as entradas cresce, a
+saída satura, e o circuito passa a ter memória, porque o estado da saída depende do caminho que
+a entrada percorreu. Essa histerese é o que permite oscilar sem entrada. O roteiro impõe o LM741,
+um amplificador antigo e lento, e isso é proposital: a sua saturação abaixo da alimentação e o seu
+\textit{slew rate} de \(0{,}5\,\text{V}/\mu\text{s}\) aparecem nos resultados.
+
+O objetivo deste relatório é verificar, por cálculo, simulação e bancada, os limiares do
+comparador, a frequência e as amplitudes do gerador, o ganho do amplificador e as quebras e a
+distorção do conformador. A Seção~\ref{sec:teoria} deduz as expressões usadas; a
+Seção~\ref{sec:espec} leva a matrícula de cada integrante e o número da equipe até os
+componentes; a Seção~\ref{sec:metodo} descreve as simulações, a montagem e a simulação da
+montagem; a Seção~\ref{sec:resultados} traz os resultados; a Seção~\ref{sec:discussao}
+discute as três comparações e responde às questões do roteiro; e a Seção~\ref{sec:conclusao}
+conclui.
+
+% ===========================================================================
+\section{Fundamentação teórica}
+\label{sec:teoria}
+
+\subsection{Realimentação positiva e saturação}
+
+A saída do amplificador operacional é \(v_o = A\,(v_+ - v_-)\), com \(A\) da ordem de \(10^5\),
+limitada a uma faixa \(-V_{sat}^- \le v_o \le +V_{sat}^+\), um pouco abaixo das tensões de
+alimentação por causa das quedas no estágio de saída. Com realimentação negativa, um desvio
+\(v_+ - v_-\) produz uma variação de \(v_o\) que reduz o próprio desvio, e o circuito converge para
+\(v_+ \approx v_-\). Com realimentação positiva, a variação de \(v_o\) aumenta o desvio: o
+equilíbrio \(v_+ = v_-\) existe, mas é instável, e qualquer perturbação cresce até a saturação.
+O amplificador passa a operar como chave de dois estados, e o curto virtual deixa de valer.
+
+\subsection{Comparador com histerese}
+
+No comparador da Figura~\ref{fig:a1c}, a entrada inversora está no terra, e a não inversora
+recebe \(v_i\) por \(R_1\) e \(v_o\) por \(R_2\). Por superposição,
+\begin{equation}
+v_+ = \frac{R_2\,v_i + R_1\,v_o}{R_1 + R_2}.
+\label{eq:vmais}
+\end{equation}
+Com \(v_o = +V_{sat}\), \(v_+\) só cruza o zero quando \(v_i\) desce a \(-V_{sat}R_1/R_2\), e a saída
+vai a \(-V_{sat}\); a partir daí, o retorno exige \(v_i > +V_{sat}R_1/R_2\). Os dois limiares são
+\begin{equation}
+V_L = \pm\frac{R_1}{R_2}\,V_{sat}.
+\label{eq:limiar}
+\end{equation}
+Se as saturações forem diferentes, cada limiar usa a saturação do estado de onde a saída sai:
+\(V_L^+ = (R_1/R_2)\,V_{sat}^-\) e \(V_L^- = -(R_1/R_2)\,V_{sat}^+\). Entre os dois limiares a
+saída depende do histórico, e não só do valor presente da entrada.
+
+\subsection{Gerador de ondas quadrada e triangular}
+
+No gerador da Figura~\ref{fig:a2c}, a entrada do comparador é a saída de um integrador inversor,
+que por sua vez recebe a saída do comparador por \(R_3\). Enquanto \(v_{qua} = +V_{sat}\), a
+corrente em \(R_3\) é constante, \(V_{sat}/R_3\), porque a entrada inversora do integrador é um
+terra virtual, e \(v_{tri}\) desce em rampa com inclinação \(V_{sat}/(R_3C)\). Quando a rampa chega ao
+limiar inferior, o comparador comuta, a corrente inverte e a rampa sobe até o limiar superior. A
+amplitude da triangular é o próprio limiar,
+\begin{equation}
+V_{tri} = \frac{R_1}{R_2}\,V_{sat},
+\label{eq:vtri}
+\end{equation}
+e cada semiperíodo é o tempo de percorrer \(2V_{tri}\) com aquela inclinação,
+\(T/2 = 2V_{tri}R_3C/V_{sat} = 2R_1R_3C/R_2\), de modo que
+\begin{equation}
+f = \frac{R_2}{4\,R_1R_3C}.
+\label{eq:freq}
+\end{equation}
+A frequência não depende de \(V_{sat}\): uma saturação maior aumenta na mesma proporção a
+amplitude e a inclinação. Com saturações diferentes, a triangular fica deslocada e o ciclo de
+trabalho da quadrada deixa de ser 50\%, mas o período passa a ser
+\(T = V_{tri,pp}\,R_3C\,(1/V_{sat}^+ + 1/V_{sat}^-)\), que se reduz à Equação~\eqref{eq:freq} quando
+\(V_{tri,pp} = (R_1/R_2)(V_{sat}^+ + V_{sat}^-)\).
+
+A oscilação exige \(R_1 < R_2\). Com \(R_1 = R_2\) o limiar é o próprio \(V_{sat}\), que o integrador
+não alcança com folga, porque a sua saída também satura em um valor parecido; a tensão de desvio
+do comparador basta para a rampa parar antes do limiar e o circuito travar em um estado.
+
+\paragraph{Partida.} No instante em que a alimentação é ligada, o circuito pode estar exatamente
+no equilíbrio \(v_+ = v_-\), com todas as tensões perto de zero. Esse estado é instável: um
+desvio \(\delta\) qualquer, como ruído ou tensão de desvio, é amplificado pela malha positiva e
+cresce exponencialmente até o comparador saturar. O tempo de partida depende do tamanho dessa
+perturbação inicial.
+
+\subsection{Amplificador não inversor}
+
+A triangular é menor que a quadrada pelo fator \(R_1/R_2\). O amplificador não inversor devolve a
+amplitude da quadrada com o ganho
+\begin{equation}
+G = 1 + \frac{R_f}{R_g} = \frac{R_2}{R_1},
+\label{eq:ganho}
+\end{equation}
+de modo que \(v_T\) tem pico \(V_T \approx V_{sat}\). Se \(G\) for maior que \(R_2/R_1\), os vértices
+de \(v_T\) são cortados pela saturação do próprio amplificador.
+
+\subsection{Conformador a diodos}
+
+O conformador aproxima a senoide \(A\sin\theta\) por segmentos de reta. Os limiares são os valores
+da senoide nos ângulos de quebra \(\theta_k\),
+\begin{equation}
+V_k = A\sin\theta_k,\qquad k = 1, 2, 3,
+\label{eq:limiares}
+\end{equation}
+e são fixados por um divisor resistivo simétrico entre \(+V_{CC}\) e \(-V_{CC}\), de soma
+\(R_T = R_4 + R_5 + R_6 + R_7\) por metade, com cada nó \(0{,}7\,\text{V}\) abaixo do limiar
+correspondente:
+\begin{equation}
+R_7 = R_T\frac{V_1 - 0{,}7}{V_{CC}},\quad
+R_6 = R_T\frac{V_2 - 0{,}7}{V_{CC}} - R_7,\quad
+R_5 = R_T\frac{V_3 - 0{,}7}{V_{CC}} - R_7 - R_6,\quad
+R_4 = R_T - R_5 - R_6 - R_7.
+\label{eq:divisor}
+\end{equation}
+O resistor de entrada é \(R_1 = 10R_T\), para que a corrente dos diodos não desloque os nós do
+divisor. Sem diodo conduzindo, não há carga na saída e \(v_{sen} = v_T\) (inclinação 1). Acima de
+\(V_1\), o primeiro diodo põe \(R_2\) em paralelo com a saída; acima de \(V_2\), também \(R_3\); acima
+de \(V_3\), o terceiro diodo grampeia a saída no nó do divisor. As inclinações são as dos divisores
+que \(R_1\) forma com a carga:
+\begin{equation}
+\frac{dv_{sen}}{dv_T} = 1,\qquad \frac{R_2}{R_1 + R_2},\qquad
+\frac{R_2\parallel R_3}{R_1 + R_2\parallel R_3},\qquad \approx 0.
+\label{eq:inclinacoes}
+\end{equation}
+Para que, entre duas quebras, a saída suba o mesmo que a senoide, com \(V_\theta = V_T\,\theta/90^\circ\)
+o valor do triângulo no ângulo \(\theta\),
+\begin{equation}
+R_2 = R_1\!\left(\frac{V_{\theta_2} - V_1}{V_{\theta_2} - V_2} - 1\right),\quad
+V^* = V_{\theta_3} - \frac{R_1(V_{\theta_3} - V_1)}{R_1 + R_2},\quad
+R_3 = R_1\!\left(\frac{V^* - V_2}{V^* - V_3} - 1\right).
+\label{eq:ramos}
+\end{equation}
+
+\paragraph{Distorção harmônica.} Uma onda periódica simétrica tem só harmônicos ímpares. A
+distorção harmônica total é
+\begin{equation}
+\text{THD} = \frac{\sqrt{\sum_{n\ge 2} V_n^2}}{V_1}.
+\label{eq:thd}
+\end{equation}
+Uma triangular pura tem \(V_n \propto 1/n^2\) para \(n\) ímpar, e THD de 12,1\%. Cada segmento a
+mais na aproximação reduz esse valor.
+
+\subsection{Limitações do LM741}
+
+Dois parâmetros do LM741 entram neste roteiro. A excursão de saída, tipicamente \(\pm 13\) a
+\(\pm 14\,\text{V}\) com \(\pm 15\,\text{V}\) de alimentação, define \(V_{sat}\). O \textit{slew rate},
+\(\approx 0{,}5\,\text{V}/\mu\text{s}\), limita a velocidade com que a saída do comparador muda:
+uma transição de \(\approx 28\,\text{V}\) leva cerca de \(56\,\mu\text{s}\). Durante esse tempo a
+corrente no integrador não é a nominal e a rampa passa um pouco do limiar, o que alonga o período.
+O efeito é desprezível quando o semiperíodo é de dezenas de milissegundos e cresce com a
+frequência.
+
+\subsection*{Hipóteses}
+
+As contas supõem: comutação instantânea do comparador; integrador ideal (ganho infinito, sem
+corrente de entrada); \(V_{sat}\) simétrico; queda constante de 0,7 V nos diodos conduzindo e
+corrente nula abaixo dela; e divisor do conformador não carregado pelos ramos. A
+Seção~\ref{sec:discussao} retoma cada uma.
+
+% ===========================================================================
+\section{Especificação e projeto}
+\label{sec:espec}
+
+\subsection{Ana Luísa Reis Nascente}
+
+\begin{espec}
+Matrícula \mat{211045688}: A = 2, B = 1, C = 1, D = 0, E = 4, F = 5, G = 6, H = 8, I = 8. \\
+Comparador: \(R_1 = I\,\text{k}\Omega = 8\,\text{k}\Omega\) e \(R_2 = AB\,\text{k}\Omega = 21\,\text{k}\Omega\). \\
+Integrador: \(R_3 = 33\,\text{k}\Omega\), \(C = 1\,\mu\text{F}\). \\
+Conformador: \(A = (0{,}45 + H/40)\,V_T = (0{,}45 + 0{,}2)\,V_T = 0{,}65\,V_T\), quebras em \(30^\circ\), \(50^\circ\) e \(75^\circ\).
+\end{espec}
+
+Nenhum dos dois resistores do comparador existe na série E12. O de 8 k\(\Omega\) sai exato com
+\(4{,}7 + 3{,}3\,\text{k}\Omega\). Para 21 k\(\Omega\) não há par exato: \(18 + 3{,}3 = 21{,}3\,\text{k}\Omega\)
+e \(18 + 2{,}7 = 20{,}7\,\text{k}\Omega\) ficam igualmente afastados (\(\pm 1{,}4\%\)), e a escolha
+de \(21{,}3\,\text{k}\Omega\) repete o valor de 3,3 k\(\Omega\) já usado em \(R_1\). O ganho do
+amplificador foi realizado com \(R_f = R_2 - R_1\) e \(R_g = R_1\), o que dá \(G\) exatamente igual a
+\(R_2/R_1\) com os resistores escolhidos.
+
+O conformador foi projetado com \(V_T = 13{,}97\,\text{V}\), a saturação lida na simulação do
+item 2, o que dá \(A = 9{,}08\,\text{V}\) e, pela Equação~\eqref{eq:limiares}, \(V_1 = 4{,}54\),
+\(V_2 = 6{,}96\) e \(V_3 = 8{,}77\,\text{V}\). Entre 15 e 30 k\(\Omega\), \(R_T = 15\,\text{k}\Omega\)
+foi escolhido porque leva a \(R_1 = 150\,\text{k}\Omega\), valor E12 exato. A
+Tabela~\ref{tab:projeto_ana} resume o dimensionamento.
+
+\begin{table}[H]
+\centering
+\caption{Dimensionamento de Ana: valor teórico, valor adotado na série E12 e desvio.}
+\label{tab:projeto_ana}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Bloco} & \textbf{Grandeza} & \textbf{Teórico} & \textbf{Adotado} & \textbf{Desvio} \\
+\midrule
+Comparador & \(R_1\) & 8 k\(\Omega\) & 4,7 k + 3,3 k = 8,0 k\(\Omega\) & 0\% \\
+ & \(R_2\) & 21 k\(\Omega\) & 18 k + 3,3 k = 21,3 k\(\Omega\) & +1,4\% \\
+ & \(V_L\) (Eq.~\ref{eq:limiar}, \(V_{sat} = 14\,\text{V}\)) & \(\pm 5{,}33\) V & \(\pm 5{,}26\) V & \(-1{,}4\%\) \\
+Gerador & \(f\) (Eq.~\ref{eq:freq}) & 19,89 Hz & 20,17 Hz & +1,4\% \\
+Amplificador & \(G = R_2/R_1\) & 2,625 & \(R_f = 10 + 3{,}3\) k, \(R_g = 4{,}7 + 3{,}3\) k: 2,6625 & +1,4\% \\
+Conformador & \(R_1 = 10R_T\) & 150 k\(\Omega\) & 150 k\(\Omega\) & 0\% \\
+ & \(R_2\) (Eq.~\ref{eq:ramos}) & 450 k\(\Omega\) & 330 k + 120 k & 0\% \\
+ & \(R_3\) (Eq.~\ref{eq:ramos}) & 248 k\(\Omega\) & 180 k + 68 k & 0\% \\
+ & \(R_4\) (Eq.~\ref{eq:divisor}) & 6,91 k\(\Omega\) & 6,8 k + 120 & +0,1\% \\
+ & \(R_5\) & 1,82 k\(\Omega\) & 1,8 k & \(-1{,}1\%\) \\
+ & \(R_6\) & 2,42 k\(\Omega\) & 2,2 k + 220 & 0\% \\
+ & \(R_7\) & 3,85 k\(\Omega\) & 3,3 k + 560 & +0,3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Com os valores adotados, os nós do divisor ficam em 3,87, 6,29 e 8,09 V, e os limiares, somando
+0,7 V, em 4,57, 6,99 e 8,79 V, a menos de 0,7\% dos da Equação~\eqref{eq:limiares}.
+
+\subsection{Gabriel de Sousa}
+
+\begin{espec}
+Matrícula \mat{211056000}: A = 2, B = 1, C = 1, D = 0, E = 5, F = 6, G = 0, H = 0, I = 0. \\
+Como I = 0, adota-se I = 1. \\
+Comparador: \(R_1 = 1\,\text{k}\Omega\) e \(R_2 = 21\,\text{k}\Omega\). \\
+Integrador: \(R_3 = 33\,\text{k}\Omega\), \(C = 1\,\mu\text{F}\). \\
+Conformador: \(A = (0{,}45 + 0/40)\,V_T = 0{,}45\,V_T\), quebras em \(30^\circ\), \(50^\circ\) e \(75^\circ\).
+\end{espec}
+
+Com essa especificação, a Equação~\eqref{eq:limiar} dá limiares de \(\pm V_{sat}/21 \approx \pm 0{,}67\,\text{V}\),
+a Equação~\eqref{eq:freq} dá \(f = 21/(4\cdot 1\cdot 33\cdot 10^{-3}) \approx 159\,\text{Hz}\), oito
+vezes a de Ana, e o amplificador precisa de ganho \(G = 21\).
+Para o comparador, adotou-se \(R_2=18+3{,}3=21{,}3\,\text{k}\Omega\), 1,43\% acima do valor especificado, mantendo \(R_1=1\,\text{k}\Omega\). O amplificador usa \(R_g=1\,\text{k}\Omega\) e \(R_f=18+2{,}2=20{,}2\,\text{k}\Omega\), com ganho nominal 21,2; o ganho que reproduziria exatamente a razão dos resistores adotados seria 21,3. Para dimensionar o conformador, tomou-se \(V_T=13{,}95\,\text{V}\), obtendo-se \(A=6{,}28\,\text{V}\) e limiares ideais de 3,14, 4,81 e 6,06 V. Escolheu-se \(R_T=24{,}3\,\text{k}\Omega\); os valores teóricos seguintes usam as equações do roteiro e os adotados correspondem aos componentes presentes no esquemático.
+
+\begin{table}[H]
+\centering
+\caption{Dimensionamento do conformador de Gabriel. Valores em k\(\Omega\).}
+\label{tab:projeto_gabriel}
+\begin{tabular}{@{}lrr@{}}\toprule
+\textbf{Resistor} & \textbf{Calculado} & \textbf{Adotado} \\\midrule
+Entrada & 243 & 220 + 12 = 232 \\
+Primeiro ramo & 138 & 120 + 12 = 132 \\
+Segundo ramo & 2051 & 1800 + 150 = 1950 \\
+\(R_4\) & 15,61 & 15 \\
+\(R_5\) & 2,03 & 1,8 \\
+\(R_6\) & 2,71 & 2,7 \\
+\(R_7\) & 3,95 & 3,9 \\\bottomrule
+\end{tabular}
+\end{table}
+O divisor efetivamente montado soma 23,4 k\(\Omega\) por metade; os dois lados usam os mesmos valores. Os ramos com diodos usam resistores em série para aproximar os valores calculados.
+
+\subsection{Especificação de bancada (Equipe 1)}
+
+O gerador é o mesmo para todas as equipes: \(R_1 = 4{,}7\,\text{k}\Omega\), \(R_2 = 10\,\text{k}\Omega\),
+\(R_3 = 33\,\text{k}\Omega\) e \(C = 1\,\mu\text{F}\), com \(R_f = 1\,\text{k}\Omega\) e
+\(R_g = 820\,\Omega\) no amplificador. O segundo \(R_3\) da Equipe~1 é \(10\,\text{k}\Omega\). O
+conformador vem pronto do roteiro, projetado para \(V_T = 14\,\text{V}\), \(A = \tfrac{2}{3}V_T\) e
+\(R_T = 10\,\text{k}\Omega\), com um resistor E12 por posição: \(R_1 = 100\,\text{k}\Omega\),
+\(R_2 = 390\,\text{k}\Omega\), \(R_3 = 150\,\text{k}\Omega\), \(R_4 = 4{,}7\,\text{k}\Omega\),
+\(R_5 = 1{,}2\,\text{k}\Omega\), \(R_6 = 1{,}8\,\text{k}\Omega\) e \(R_7 = 2{,}7\,\text{k}\Omega\). O
+projeto refeito para a bancada, com valores nominais e \(V_{sat} = 14\,\text{V}\), está na
+Tabela~\ref{tab:projeto_bancada}.
+
+\begin{table}[H]
+\centering
+\caption{Projeto da bancada da Equipe~1, com valores nominais.}
+\label{tab:projeto_bancada}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Grandeza} & \textbf{Expressão} & \textbf{Previsto} \\
+\midrule
+\(f\), \(R_3 = 33\,\text{k}\Omega\) & Eq.~\eqref{eq:freq}: \(10/(4\cdot 4{,}7\cdot 33\cdot 10^{-3})\) & 16,12 Hz \\
+\(f\), \(R_3 = 10\,\text{k}\Omega\) & Eq.~\eqref{eq:freq} & 53,19 Hz \\
+Razão das frequências & \(33/10\) & 3,30 \\
+\(V_{tri}\) & Eq.~\eqref{eq:vtri}: \(0{,}47\cdot 14\) & \(\pm 6{,}58\) V \\
+Ganho do amplificador & \(1 + 1/0{,}82\) & 2,22 \\
+Ganho pedido pela Eq.~\eqref{eq:ganho} & \(R_2/R_1 = 10/4{,}7\) & 2,13 \\
+Pico de \(v_T\) & \(2{,}22 \times 6{,}58 = 14{,}6\,\text{V} > V_{sat}\) & \(\approx 14\) V (saturado) \\
+Nós do divisor \(\pm V_1, \pm V_2, \pm V_3\) & \(15\cdot\{2{,}7;\ 4{,}5;\ 5{,}7\}/10{,}4\) & \(\pm 3{,}89\), \(\pm 6{,}49\), \(\pm 8{,}22\) V \\
+Limiares (nó + 0,7 V) & roteiro & 4,6, 7,2 e 8,9 V \\
+\(f\) com \(C = 100\,\text{nF}\) & Eq.~\eqref{eq:freq} & 161 Hz \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O ganho de bancada é 4\% maior que o da Equação~\eqref{eq:ganho}, e por isso já se prevê que os
+vértices de \(v_T\) sejam cortados pela saturação do amplificador. O roteiro aponta que isso não
+prejudica o conformador, porque acima da terceira quebra a saída já está grampeada.
+
+% ===========================================================================
+\section{Metodologia}
+\label{sec:metodo}
+
+Todas as simulações usam o LTspice, com o LM741 pelo símbolo do Roteiro~2 (\texttt{item\_4.asy})
+e o modelo da \texttt{ene0046.lib}, alimentado com \(\pm 15\,\text{V}\), e o 1N4148 da biblioteca
+padrão. Cada arquivo tem uma única análise ativa, um transiente de 300 ms com passo máximo de
+\(50\,\mu\text{s}\). O oscilador parte do repouso, e as leituras foram feitas depois do primeiro
+período, entre 100 e 300 ms. No item 3, a diretiva \texttt{.four} na frequência da
+Equação~\eqref{eq:freq} calcula a THD sobre o último período. Os gráficos foram traçados a partir
+dos dados exportados pelo LTspice, com cada curva identificada na legenda e os valores lidos
+marcados no próprio gráfico.
+
+\subsection{Simulação de projeto, uma por integrante}
+
+\subsubsection*{Ana Luísa Reis Nascente — matrícula 211045688}
+
+\textbf{Item 1, comparador (Figura~\ref{fig:a1c}).} A senoide \texttt{SINE(0 10 10)} no nó
+\texttt{vi} entra pela série \(R_{1a} + R_{1b}\) na entrada não inversora (\texttt{vmais}), e a
+série \(R_{2a} + R_{2b}\) leva a saída \texttt{vo} de volta a ela. A entrada inversora está no
+terra.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{ana/item_1_circuito.png}
+\caption{Item 1: comparador com histerese, com \(R_1 = 4{,}7 + 3{,}3\,\text{k}\Omega\) e
+\(R_2 = 18 + 3{,}3\,\text{k}\Omega\). A realimentação vai à entrada não inversora.}
+\label{fig:a1c}
+\end{figure}
+
+\textbf{Item 2, gerador (Figura~\ref{fig:a2c}).} O comparador do item 1 recebe \texttt{vtri}, a
+saída do integrador U2, em vez da senoide. O integrador recebe \texttt{vqua} por
+\(R_3 = 33\,\text{k}\Omega\), com \(C = 1\,\mu\text{F}\) na realimentação. Não há fonte de sinal.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{ana/item_2_circuito.png}
+\caption{Item 2: gerador de ondas quadrada e triangular. O rótulo \texttt{vtri} na entrada de
+\(R_{1a}\) fecha o laço entre o integrador e o comparador.}
+\label{fig:a2c}
+\end{figure}
+
+\textbf{Item 3, gerador, amplificador e conformador (Figura~\ref{fig:a3c}).} O gerador do item 2,
+seguido do amplificador não inversor U3 e do conformador: \(R_{c1} = 150\,\text{k}\Omega\) de
+\texttt{vT} a \texttt{vsen}, o divisor de \(+15\) a \(-15\,\text{V}\) com os nós \texttt{v1p} a
+\texttt{v3n}, e os seis 1N4148, dois deles direto nos nós \(\pm V_3\) e quatro em série com
+\(R_{c2}\) e \(R_{c3}\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{ana/item_3_circuito.png}
+\caption{Item 3: gerador (esquerda), amplificador com \(G = 2{,}6625\) (centro) e conformador com
+\(R_T = 15\,\text{k}\Omega\) (direita). As diretivas são \texttt{.tran} e \texttt{.four 20.17 V(vsen)}.}
+\label{fig:a3c}
+\end{figure}
+
+\subsubsection*{Gabriel de Sousa — matrícula 211056000}
+
+Os três esquemáticos usam o modelo LM741 da biblioteca da disciplina e alimentação simétrica de \(\pm15\,\text{V}\). No item 1, uma senoide de 10 V de pico e 10 Hz excita o comparador com histerese (Figura~\ref{fig:g1c}). No item 2, a realimentação pelo integrador produz as ondas quadrada e triangular (Figura~\ref{fig:g2c}). No item 3, um amplificador de ganho 21,2 alimenta o conformador simétrico com seis diodos 1N4148 (Figura~\ref{fig:g3c}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{gabriel/item_1_circuito.png}
+\caption{Item 1 de Gabriel: comparador com histerese.}\label{fig:g1c}\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{gabriel/item_2_circuito.png}
+\caption{Item 2 de Gabriel: comparador e integrador.}\label{fig:g2c}\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,keepaspectratio]{gabriel/item_3_circuito.png}
+\caption{Item 3 de Gabriel: oscilador, amplificador e conformador.}\label{fig:g3c}\end{figure}
+
+\subsection{Montagem em bancada}
+
+A equipe montou a especificação da Equipe~1. Cada resistor e o capacitor do integrador foram
+medidos com o multímetro antes de serem inseridos (Tabela~\ref{tab:componentes}). Os três LM741
+foram alimentados por uma fonte simétrica de \(\pm 15\,\text{V}\), e as formas de onda foram lidas
+no osciloscópio Agilent DSO1002A com as pontas em 1\(\times\) e acoplamento DC, com o
+\textit{Measure} indicando frequência, \(V_{max}\) e \(V_{pp}\). As tensões dos nós do divisor foram
+lidas com o multímetro em DC, antes de ligar os diodos.
+
+\begin{table}[H]
+\centering
+\caption{Componentes da bancada: nominal e medido. No conformador, o primeiro valor é o do lado
+positivo do divisor e o segundo, o do lado negativo.}
+\label{tab:componentes}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Bloco} & \textbf{Componente} & \textbf{Nominal} & \textbf{Medido} \\
+\midrule
+Gerador & \(R_1\) & 4,7 k\(\Omega\) & 4,619 k\(\Omega\) \\
+ & \(R_2\) & 10 k\(\Omega\) & 9,947 k\(\Omega\) \\
+ & \(R_3\) & 33 k\(\Omega\) & 32,552 k\(\Omega\) \\
+ & segundo \(R_3\) & 10 k\(\Omega\) & 9,954 k\(\Omega\) \\
+ & \(C\) & 1 \(\mu\)F & 0,9987 \(\mu\)F \\
+Amplificador & \(R_f\) & 1 k\(\Omega\) & 996,56 \(\Omega\) \\
+ & \(R_g\) & 820 \(\Omega\) & 822,22 \(\Omega\) \\
+Conformador & \(R_1\) & 100 k\(\Omega\) & 99,237 k\(\Omega\) \\
+ & \(R_2\) & 390 k\(\Omega\) & 393 / 391 k\(\Omega\) \\
+ & \(R_3\) & 150 k\(\Omega\) & 152 / 149 k\(\Omega\) \\
+ & \(R_4\) & 4,7 k\(\Omega\) & 4,69 / 4,67 k\(\Omega\) \\
+ & \(R_5\) & 1,2 k\(\Omega\) & 1,18 / 1,15 k\(\Omega\) \\
+ & \(R_6\) & 1,8 k\(\Omega\) & 1,76 / 1,81 k\(\Omega\) \\
+ & \(R_7\) & 2,7 k\(\Omega\) & 2,65 / 2,69 k\(\Omega\) \\
+ & \(C\) dez vezes menor & 100 nF & \nm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A montagem seguiu a sequência do roteiro. Primeiro o gerador (U1 e U2, Figura~\ref{fig:montagem42}),
+com o canal 1 em \(v_{qua}\) e o canal 2 em \(v_{tri}\), medido com \(R_3 = 33\,\text{k}\Omega\),
+depois com o segundo \(R_3\) e de novo com o primeiro. Em seguida o amplificador (U3), conferindo o
+pico de \(v_T\) antes do conformador. Por fim o divisor do conformador, com os seis nós lidos no
+multímetro, e os ramos com os diodos (Figura~\ref{fig:montagem43}), com o canal 1 em \(v_T\) e o
+canal 2 em \(v_{sen}\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.36\linewidth]{bancada/foto_montagem_4.2.jpg}\hspace{0.04\linewidth}
+\includegraphics[width=0.36\linewidth]{bancada/foto_montagem_4.3_amp.jpg}
+\caption{Gerador com U1 (comparador, em cima) e U2 (integrador, com o capacitor de poliéster de
+\(1\,\mu\text{F}\)), à esquerda; à direita, o mesmo gerador com o amplificador U3 acrescentado
+embaixo.}
+\label{fig:montagem42}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.40\linewidth]{bancada/foto_montagem_4.3.jpg}\hspace{0.03\linewidth}
+\includegraphics[width=0.40\linewidth]{bancada/foto_montagem_4.3_conformador.jpg}
+\caption{Montagem completa (esquerda) e detalhe do conformador (direita): o divisor de oito
+resistores em coluna, os ramos com 390 e 150 k\(\Omega\) atravessando o canal central, e os seis
+1N4148 ligados ao barramento de \(v_{sen}\).}
+\label{fig:montagem43}
+\end{figure}
+
+\begin{nota}{O que não foi registrado}
+Dois registros pedidos pelo roteiro não foram feitos na bancada. \textbf{A curva de transferência
+no modo XY} não foi fotografada. As quebras foram então estimadas a partir da forma de onda no
+tempo (Figura~\ref{fig:osc43}), como descrito na Seção~\ref{sec:resultados}, com resolução bem
+menor que a dos cursores do modo XY. \textbf{O ensaio com o capacitor dez vezes menor} também não
+foi feito, e o capacitor de 100 nF não foi medido. A questão correspondente é respondida com a
+simulação da montagem e com a teoria, e não com medida.
+\end{nota}
+
+\subsection{Simulação da montagem}
+
+Os circuitos da bancada foram simulados com os valores medidos da Tabela~\ref{tab:componentes}
+(arquivos em \texttt{Simulação6/montagem/}): o gerador sozinho com cada um dos dois \(R_3\)
+(\texttt{montagem\_4.2\_33k.cir} e \texttt{montagem\_4.2\_10k.cir}), o circuito completo
+(\texttt{montagem\_4.3.cir}) e o circuito completo com \(C = 100\,\text{nF}\) nominal
+(\texttt{montagem\_4.3\_C100n.cir}), este último para a questão que não foi medida. Cada metade do
+divisor usa os resistores medidos daquele lado. O modelo do LM741 e o do 1N4148 são os mesmos da
+simulação de projeto. As leituras foram feitas depois de 300 ms de transiente.
+
+\begin{nota}{Três comparações, três causas diferentes}
+\textbf{Cálculo contra simulação de projeto:} confere a álgebra e mostra o efeito do que as
+expressões supõem ideal, como a queda fixa de 0,7 V no diodo.
+\textbf{Projeto da bancada contra simulação da montagem:} mede o efeito dos valores reais dos
+componentes e da saturação real do modelo.
+\textbf{Simulação da montagem contra medição:} mostra o que o modelo não representa, como a
+saturação assimétrica do LM741 real e a resolução da leitura no osciloscópio.
+\end{nota}
+
+% ===========================================================================
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Projeto de cada integrante}
+
+\subsubsection*{Ana Luísa Reis Nascente}
+
+A Tabela~\ref{tab:sim_ana} compara o cálculo com a simulação nos três itens.
+
+\begin{table}[H]
+\centering
+\caption{Projeto de Ana: cálculo e simulação. Leituras entre 100 e 300 ms.}
+\label{tab:sim_ana}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Item} & \textbf{Grandeza} & \textbf{Analítico} & \textbf{Simulado} & \textbf{Desvio} \\
+\midrule
+1 & \(V_{sat}\) & — & \(\pm 14{,}00\) V & — \\
+ & limiar de descida & \(-5{,}26\) V & \(-5{,}24\) V & \(-0{,}4\%\) \\
+ & limiar de subida & \(+5{,}26\) V & \(+5{,}24\) V & \(-0{,}4\%\) \\
+\midrule
+2 & \(V_{sat}\) & — & \(\pm 13{,}97\) V & — \\
+ & \(V_{tri}\) (Eq.~\ref{eq:vtri}) & \(\pm 5{,}25\) V & \(\pm 5{,}22\) V & \(-0{,}6\%\) \\
+ & inclinação da rampa & 423 V/s & 422 V/s & \(-0{,}2\%\) \\
+ & \(f\) (Eq.~\ref{eq:freq}) & 20,17 Hz & 20,22 Hz & +0,2\% \\
+ & partida do repouso & — & 14,0 ms & — \\
+\midrule
+3 & pico de \(v_T\) & 13,97 V (\(V_{sat}\)) & 13,88 V & \(-0{,}6\%\) \\
+ & nós \(V_1\), \(V_2\), \(V_3\) do divisor & 3,87 / 6,29 / 8,09 V & 3,86 / 6,28 / 8,08 V & \(-0{,}2\%\) \\
+ & 1ª quebra & 4,54 V & 4,13 V & \(-9\%\) \\
+ & 2ª quebra & 6,96 V & 6,54 V & \(-6\%\) \\
+ & 3ª quebra & 8,77 V & 8,45 V & \(-3{,}6\%\) \\
+ & inclinação após a 1ª / 2ª quebra & 0,750 / 0,516 & 0,757 / 0,53 & +1\% / +3\% \\
+ & pico de \(v_{sen}\) & \(A = 9{,}08\) V & 8,59 V & \(-5{,}4\%\) \\
+ & fundamental de \(v_{sen}\) & — & 8,789 V & \(-3{,}2\%\) de \(A\) \\
+ & THD & — & 1,50\% & — \\
+ & harmônico dominante & — & 3º, 1,17\% & — \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Item 1 (Figura~\ref{fig:a1g}).} A saída é uma quadrada de \(\pm 14{,}00\,\text{V}\), com a
+mesma frequência da entrada. Ela desce quando \(v_i\) passa por \(-5{,}24\,\text{V}\) e sobe quando
+\(v_i\) passa por \(+5{,}24\,\text{V}\), e não no cruzamento por zero: a 0,4\% da Equação~\eqref{eq:limiar}.
+No início, com \(v_i = 0\), a saída foi para \(+V_{sat}\) porque a senoide começa subindo, e a
+primeira comutação só ocorre no semiciclo negativo. A histerese aparece no fato de que, para o
+mesmo \(v_i = 0\), a saída vale \(+14\) ou \(-14\,\text{V}\) conforme o sentido de onde a entrada veio.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_1_grafico.png}
+\caption{Item 1: entrada senoidal e saída do comparador. Os pontos marcam as comutações, em
+\(v_i = \pm 5{,}24\,\text{V}\); a saída satura em \(\pm 14{,}00\,\text{V}\).}
+\label{fig:a1g}
+\end{figure}
+
+\textbf{Item 2 (Figura~\ref{fig:a2g}).} O LTspice parte do ponto de operação DC, que para este
+circuito é o equilíbrio instável: \(v_{qua} = 4{,}4\,\text{mV}\), \(v_{tri} = -2{,}6\,\text{mV}\) e
+\(v_+ = -1{,}0\,\text{mV}\), este último compensando a tensão de desvio de 1 mV do modelo. Até
+\(\approx 10\,\text{ms}\) o desvio é imperceptível; entre 10 e 13,5 ms \(v_{qua}\) já se afasta do
+equilíbrio, e em 14,0 ms o comparador satura em \(-V_{sat}\). A partir daí a oscilação está em
+regime desde o primeiro período. As rampas são retas, com \(\pm 5{,}22\,\text{V}\) de amplitude e
+período de 49,5 ms.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_2_grafico.png}
+\caption{Item 2: em cima, os 300 ms, com a partida em 14,0 ms; embaixo, o regime, com a quadrada
+de \(\pm 13{,}97\,\text{V}\), a triangular de \(\pm 5{,}22\,\text{V}\) e \(f = 20{,}22\,\text{Hz}\).}
+\label{fig:a2g}
+\end{figure}
+
+\textbf{Item 3 (Figuras~\ref{fig:a3g} a~\ref{fig:a3f}).} O amplificador devolve a triangular a
+13,88 V de pico, tocando a saturação de U3. A saída do conformador coincide com o triângulo perto
+do zero e se curva até achatar em \(\pm 8{,}59\,\text{V}\). As quebras foram lidas na curva de
+transferência simulada (Figura~\ref{fig:a3t}), ajustando uma reta a cada trecho e tomando o
+cruzamento entre retas vizinhas. O espectro (Figura~\ref{fig:a3f}) tem só harmônicos ímpares
+relevantes, com o 3º dominando.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ana/item_3_grafico.png}
+\caption{Item 3: \(v_T\), triângulo de \(\pm 13{,}88\,\text{V}\), e \(v_{sen}\), aproximação da senoide
+com pico de \(\pm 8{,}59\,\text{V}\), entre 100 e 230 ms.}
+\label{fig:a3g}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{ana/item_3_transferencia.png}
+\caption{Item 3: curva de transferência \(v_{sen}\times v_T\) simulada. As quebras (tracejado verde)
+ficam 0,3 a 0,4 V abaixo dos limiares da Eq.~\ref{eq:limiares} (pontilhado laranja).}
+\label{fig:a3t}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{ana/item_3_fourier.png}
+\caption{Item 3: harmônicos de \(v_{sen}\) pela \texttt{.four}, em porcentagem da fundamental. Os
+pares (cinza) ficam abaixo de 0,16\%.}
+\label{fig:a3f}
+\end{minipage}
+\end{figure}
+
+\subsubsection*{Gabriel de Sousa}
+
+A Tabela~\ref{tab:sim_gabriel} compara as previsões com os resultados obtidos no LTspice após o transitório. A frequência teórica usa os componentes efetivamente adotados: \(21{,}3/(4\cdot 1\cdot33\,\text{ms})=161{,}36\,\text{Hz}\).
+
+\begin{table}[H]\centering
+\caption{Projeto e simulação individual de Gabriel.}\label{tab:sim_gabriel}
+\begin{tabular}{@{}lrr@{}}\toprule
+\textbf{Grandeza} & \textbf{Previsto} & \textbf{Simulado} \\\midrule
+Saturação do comparador, item 1 & — & \(\pm14{,}00\) V \\
+Limiares, item 1 & \(\pm0{,}657\) V & \(\approx\pm0{,}68\) V \\
+Pico da quadrada, item 2 & — & \(\pm13{,}95\) V \\
+Pico da triangular, item 2 & \(\pm0{,}655\) V & \(\approx\pm0{,}663\) V \\
+Frequência, item 2 & 161,36 Hz & 157,12 Hz \\
+Partida até \(|v_{qua}|>13\) V & — & 0,159 ms \\
+Pico de \(v_T\), item 3 & \(\approx13{,}95\) V & \(\pm13{,}90\) V \\
+Pico de \(v_{sen}\) & 6,28 V & \(\pm5{,}89\) V \\
+THD de \(v_{sen}\) & — & \(\approx8{,}5\%\) \\
+Harmônico dominante & — & 3º, \(\approx7{,}0\%\) \\\bottomrule
+\end{tabular}\end{table}
+
+No item 1 (Figura~\ref{fig:g1g}), a saída comuta próxima de \(\pm0{,}68\,\text{V}\). A diferença em relação ao modelo ideal inclui o deslocamento e o tempo de comutação do LM741; a leitura foi feita no cruzamento de zero da saída.
+
+\begin{figure}[H]\centering\includegraphics[width=0.9\linewidth]{gabriel/item_1_grafico.png}\caption{Entrada e saída simuladas do comparador de Gabriel.}\label{fig:g1g}\end{figure}
+
+No item 2 (Figura~\ref{fig:g2g}), a triangular acompanha os limiares e a frequência é 2,6\% menor que a ideal, pois a comutação e a inversão da rampa não são instantâneas. A oscilação emerge do equilíbrio instável do ponto de operação do modelo.
+
+\begin{figure}[H]\centering\includegraphics[width=0.9\linewidth]{gabriel/item_2_grafico.png}\caption{Ondas quadrada e triangular em regime para o item 2.}\label{fig:g2g}\end{figure}
+
+No item 3 (Figura~\ref{fig:g3g}), o amplificador recupera aproximadamente a amplitude da quadrada e o conformador reduz o pico a 5,89 V, cerca de 6,2\% abaixo de 6,28 V. Os três limiares ideais são 3,14, 4,81 e 6,06 V; as transições reais são graduais, pois a condução dos diodos depende da corrente. A THD foi calculada por transformada discreta sobre um período completo em regime na frequência efetiva; o registro \texttt{.four} usa 161,36 Hz, diferente dos 157,1 Hz simulados, e informa 8,64\%, sujeito a erro de janela.
+
+\begin{figure}[H]\centering\includegraphics[width=0.9\linewidth]{gabriel/item_3_grafico.png}\caption{Triangular amplificada e saída do conformador no item 3.}\label{fig:g3g}\end{figure}
+
+\subsection{Circuito montado}
+
+A Tabela~\ref{tab:montado} reúne, para cada grandeza, o projeto da bancada com valores nominais
+(Tabela~\ref{tab:projeto_bancada}), a simulação da montagem com os componentes medidos e a medição.
+O erro é o da medição em relação à simulação da montagem.
+
+\begin{table}[H]
+\centering
+\caption{Bancada da Equipe~1: projeto, simulação da montagem e medição.}
+\label{tab:montado}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Grandeza} & \textbf{Projeto} & \textbf{Sim. montagem} & \textbf{Medido} & \textbf{Erro} \\
+\midrule
+\(f\), \(R_3 = 33\,\text{k}\Omega\) & 16,12 Hz & 16,62 Hz & 16,0 Hz & \(-3{,}7\%\) \\
+\(V_{sat}\) (\(V_{qua}\), pico a pico) & 28 V & 27,91 V & 27,1 V & \(-2{,}9\%\) \\
+\(V_{sat}^+\) / \(V_{sat}^-\) & \(\pm 14\) V & \(\pm 13{,}95\) V & \(+14{,}3\) / \(-12{,}8\) V & — \\
+\(V_{tri}\), pico a pico & 13,2 V & 12,87 V & 12,2 a 12,8 V & \(-5\) a \(-0{,}5\%\) \\
+\(f\), \(R_3 = 10\,\text{k}\Omega\) & 53,19 Hz & 53,95 Hz & 52,1 Hz & \(-3{,}4\%\) \\
+Razão das frequências & 3,30 & 3,25 & 3,26 & +0,3\% \\
+\(V_{tri}\) pp, \(R_3 = 10\,\text{k}\Omega\) & 13,2 V & 12,88 V & 12,2 a 12,8 V & \(-5\) a \(-0{,}6\%\) \\
+\midrule
+Pico de \(v_T\) & \(\approx 14\) V (sat.) & 13,72 V & 13,7 V & \(-0{,}1\%\) \\
+\(v_T\), pico a pico & 28 V & 27,44 V & 27,2 a 27,4 V & \(-0{,}9\) a \(-0{,}1\%\) \\
+Nó \(V_1^+\) / \(V_1^-\) & 3,89 V & 3,87 / \(-3{,}91\) V & 3,92 / \(-3{,}93\) V & +1,3 / +0,5\% \\
+Nó \(V_2^+\) / \(V_2^-\) & 6,49 V & 6,43 / \(-6{,}54\) V & 6,52 / \(-6{,}52\) V & +1,4 / \(-0{,}3\%\) \\
+Nó \(V_3^+\) / \(V_3^-\) & 8,22 V & 8,16 / \(-8{,}21\) V & 8,25 / \(-8{,}23\) V & +1,1 / +0,2\% \\
+1ª quebra & 4,6 V & 4,1 V & \(\approx 4{,}7\) V\(^*\) & \(\pm 0{,}5\) V \\
+2ª quebra & 7,2 V & 6,7 V & \(\approx 6{,}3\) V\(^*\) & \(\pm 0{,}5\) V \\
+3ª quebra & 8,9 V & 8,6 V & \(\approx 8{,}6\) V\(^*\) & \(\pm 0{,}3\) V \\
+Inclinação após a 1ª / 2ª quebra & 0,80 / 0,52 & 0,81 / 0,54 & 0,80 / 0,57\(^*\) & — \\
+Pico positivo de \(v_{sen}\) & \(\approx 8{,}9\) V & 8,69 V & 8,70 V & +0,1\% \\
+Pico negativo de \(v_{sen}\) & \(\approx -8{,}9\) V & \(-8{,}74\) V & \nm & — \\
+THD de \(v_{sen}\) & — & 2,15\% & \nm & — \\
+\(f\), \(C = 100\,\text{nF}\) & 161 Hz & 161,6 Hz & \nm & — \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize \(^*\) Estimado a partir da forma de onda no tempo (Figura~\ref{fig:transf}), e não
+pelo modo XY; ver o texto.
+\end{table}
+
+\textbf{Gerador, \(R_3 = 33\,\text{k}\Omega\) (Figura~\ref{fig:osc42a}).} A quadrada vai de
+\(+14{,}3\) a \(-12{,}8\,\text{V}\), uma excursão assimétrica, e a triangular tem 12,8 Vpp na primeira
+leitura e 12,2 Vpp na segunda, com a mesma escala. A frequência é 16,0 Hz. Os vértices são
+pontiagudos na escala de 20 ms/div e continuam pontiagudos em 5 ms/div (Figura~\ref{fig:osc42b}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\linewidth]{bancada/osc_4.2_R3_33k.jpg}\hfill
+\includegraphics[width=0.48\linewidth]{bancada/osc_4.2_R3_33k_vpp.jpg}
+\caption{Gerador com \(R_3 = 33\,\text{k}\Omega\): canal 1 (amarelo) em \(v_{qua}\), canal 2 (verde)
+em \(v_{tri}\). Esquerda: \(f = 16{,}0\,\text{Hz}\), \(V_{max} = 14{,}3\,\text{V}\) em \(v_{qua}\) e
+\(5{,}70\,\text{V}\) em \(v_{tri}\). Direita: \(V_{pp} = 27{,}1\,\text{V}\) em \(v_{qua}\) e
+\(12{,}8\,\text{V}\) em \(v_{tri}\). As escalas verticais estão no modo variável, 9,40 e 8,90 V/div.}
+\label{fig:osc42a}
+\end{figure}
+
+\textbf{Gerador, \(R_3 = 10\,\text{k}\Omega\) (Figura~\ref{fig:osc42b}).} A frequência sobe para
+52,1 Hz (51,8 Hz na leitura em 5 ms/div), e as amplitudes não mudam: 27,1 Vpp na quadrada e
+12,8 Vpp na triangular.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\linewidth]{bancada/osc_4.2_R3_10k.jpg}\hfill
+\includegraphics[width=0.36\linewidth]{bancada/osc_4.2_R3_10k_5ms.jpg}
+\caption{Gerador com \(R_3 = 10\,\text{k}\Omega\). Esquerda, 20 ms/div: \(f = 52{,}1\,\text{Hz}\),
+\(V_{pp} = 27{,}1\,\text{V}\) e \(12{,}8\,\text{V}\). Direita, 5 ms/div: \(f = 51{,}8\,\text{Hz}\) e
+\(V_{pp} = 12{,}2\,\text{V}\) na triangular, com os vértices pontiagudos.}
+\label{fig:osc42b}
+\end{figure}
+
+A Figura~\ref{fig:sim42} mostra a simulação da montagem do gerador para os dois \(R_3\). A forma é
+a mesma das medidas; a diferença está na saturação, simétrica no modelo (\(\pm 13{,}95\,\text{V}\)).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{montagem/montagem_4.2.png}
+\caption{Simulação da montagem do gerador com os componentes medidos: \(f = 16{,}62\,\text{Hz}\) com
+\(R_3 = 32{,}55\,\text{k}\Omega\) (em cima) e \(53{,}95\,\text{Hz}\) com \(9{,}954\,\text{k}\Omega\)
+(embaixo). A triangular tem \(\pm 6{,}43\,\text{V}\) nos dois casos.}
+\label{fig:sim42}
+\end{figure}
+
+\textbf{Amplificador (Figura~\ref{fig:osc43vt}).} Antes do conformador, \(v_T\) chegou a
+27,2 Vpp, a mesma excursão da quadrada no mesmo instante (27,2 Vpp), com 15,8 Hz.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{bancada/osc_4.3_vT.jpg}
+\caption{Conferência do amplificador: canal 1 (amarelo) em \(v_{qua}\) e canal 2 (verde) em \(v_T\),
+ambos com \(V_{pp} = 27{,}2\,\text{V}\) em 10 V/div, \(f = 15{,}8\,\text{Hz}\).}
+\label{fig:osc43vt}
+\end{figure}
+
+\textbf{Conformador (Figuras~\ref{fig:osc43} e~\ref{fig:sim43}).} Com o canal 1 em \(v_T\) e o
+canal 2 em \(v_{sen}\), \(v_T\) tem \(V_{max} = 13{,}7\,\text{V}\) e 27,4 Vpp, e \(v_{sen}\) coincide com
+o triângulo perto do zero e se arredonda nos dois picos, com \(V_{max} = 8{,}70\,\text{V}\). A
+simulação da montagem dá 13,72 e 8,69 V.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{bancada/osc_4.3.png}
+\caption{Conformador na bancada, 5 V/div e 20 ms/div: canal 1 (amarelo) em \(v_T\), com
+\(V_{max} = 13{,}7\,\text{V}\) e \(V_{pp} = 27{,}4\,\text{V}\); canal 2 (verde) em \(v_{sen}\), com
+\(V_{max} = 8{,}70\,\text{V}\).}
+\label{fig:osc43}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{montagem/montagem_4.3.png}
+\caption{Simulação da montagem do circuito completo: \(v_T\) de \(\pm 13{,}72\,\text{V}\) e \(v_{sen}\)
+de \(+8{,}69\) e \(-8{,}74\,\text{V}\), \(f = 16{,}62\,\text{Hz}\).}
+\label{fig:sim43}
+\end{figure}
+
+\textbf{Quebras estimadas a partir da forma de onda no tempo (Figura~\ref{fig:transf}).} Sem a
+curva XY, as quebras foram estimadas na própria Figura~\ref{fig:osc43}. Os traços foram extraídos
+da foto pixel a pixel e convertidos em tensão pela escala de 5 V/div, calibrada pelo \(V_{max}\) de
+cada canal. Onde os dois traços coincidem, o amarelo fica escondido sob o verde; como \(v_T\) é um
+triângulo, o seu valor nesse trecho foi obtido pela reta ajustada à parte visível da mesma rampa.
+Foi usada a rampa de subida mais à direita da tela, a única em que os picos extraídos (13,7 e
+8,64 V) concordam com o \textit{Measure} (13,7 e 8,70 V); nas outras, a perspectiva da foto distorce
+a escala. A resolução é de \(\approx 0{,}15\,\text{V}\) por pixel, e a espessura dos traços e a
+perspectiva levam a incerteza das quebras a \(\approx \pm 0{,}5\,\text{V}\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{montagem/transferencia_4.3.png}
+\caption{Curva de transferência \(v_{sen}\times v_T\): simulação da montagem (linha) e pontos
+extraídos da rampa de subida da Figura~\ref{fig:osc43} (vermelho). Não é uma medida no modo XY.}
+\label{fig:transf}
+\end{figure}
+
+% ===========================================================================
+\section{Discussão}
+\label{sec:discussao}
+
+\subsection{Cálculo contra simulação de projeto}
+
+No comparador e no gerador, a simulação ficou a menos de 1\% do cálculo em todos os itens. Os
+limiares de \(\pm 5{,}24\,\text{V}\) contra 5,26 V diferem porque a leitura foi feita no cruzamento de
+\(v_o\) por zero, um pouco depois do instante em que \(v_+\) cruza zero: durante a transição de
+28 V a senoide ainda anda. A frequência de 20,22 Hz contra 20,17 Hz (+0,2\%) e a amplitude de
+5,22 V contra 5,25 V (\(-0{,}6\%\)) confirmam as Equações~\eqref{eq:vtri} e~\eqref{eq:freq}; a
+\(V_{sat}\) do item 2 (13,97 V) é um pouco menor que a do item 1 (14,00 V) porque a saída do
+comparador agora alimenta \(R_2\) e \(R_3\) ao mesmo tempo. A rampa é reta porque a entrada inversora
+do integrador é um terra virtual, e a corrente no capacitor é constante.
+
+No conformador, as inclinações (0,757 e 0,53 contra 0,750 e 0,516) confirmam a
+Equação~\eqref{eq:inclinacoes}; a pequena diferença é a resistência dinâmica dos diodos, em série com
+\(R_2\) e \(R_3\). As quebras e o pico de \(v_{sen}\), porém, ficaram 0,3 a 0,5 V abaixo do projeto. A
+causa é a hipótese de 0,7 V no diodo: a corrente nos ramos é de poucos microampères (cerca de
+\(1\,\text{V}/600\,\text{k}\Omega \approx 2\,\mu\text{A}\) logo acima da primeira quebra), e com essa
+corrente o 1N4148 conduz com 0,3 a 0,5 V. A transição também não é abrupta, porque o diodo
+exponencial começa a desviar corrente antes do joelho. O pico de 8,59 V corresponde ao nó de
+8,08 V mais \(\approx 0{,}5\,\text{V}\). Todos os desvios ficam dentro dos 15\% admitidos.
+
+A THD de 1,50\% é oito vezes menor que a da triangular pura (12,1\%). Domina o 3º harmônico
+(1,17\%), resto dos trechos retos entre as quebras e do achatamento no topo, que a aproximação por
+três segmentos não corrige. Os harmônicos pares ficam abaixo de 0,16\% porque a onda é simétrica.
+
+\paragraph{Projeto de Gabriel e comparação.} No projeto de Gabriel, a frequência simulada de 157,12 Hz supera a de Ana, 20,22 Hz, por um fator de 7,77, coerente com a diferença entre as razões de resistores. O limiar menor exige ganho maior na etapa seguinte: 21,2 contra 2,6625. A amplitude solicitada do conformador é \(0{,}45V_T\), frente a \(0{,}65V_T\) para Ana; a saída de Gabriel atingiu 5,89 V, abaixo dos 6,28 V ideais. A frequência ficou 2,6\% abaixo da previsão para os valores adotados, diferença compatível com o tempo finito de comutação e a dinâmica do LM741. A distorção de aproximadamente 8,5\% reflete os desvios dos valores adotados, a condução gradual dos diodos e o achatamento próximo aos picos.
+
+\subsection{Projeto da bancada contra simulação da montagem}
+
+A frequência simulada com os componentes medidos (16,62 Hz) fica 3,1\% acima da nominal
+(16,12 Hz). A causa é o \(R_1\) de 4,619 k\(\Omega\), 1,7\% abaixo do nominal, e o \(R_3\) de
+32,55 k\(\Omega\), 1,4\% abaixo: os dois entram no denominador da Equação~\eqref{eq:freq}. Com o
+segundo \(R_3\) a diferença é parecida (53,95 contra 53,19 Hz). A triangular simulada tem
+\(\pm 6{,}43\,\text{V}\), contra \(\pm 6{,}58\,\text{V}\) previstos com \(V_{sat} = 14\,\text{V}\) e
+\(R_1/R_2 = 0{,}47\). Com a razão medida (0,4644) e a saturação do modelo (13,95 V), o cálculo dá
+6,48 V, e a simulação fica 0,8\% abaixo dele.
+
+No amplificador, o ganho com os resistores medidos é \(1 + 996{,}56/822{,}22 = 2{,}212\), contra
+\(R_2/R_1 = 2{,}154\) pedido pela Equação~\eqref{eq:ganho}. Aplicado à triangular de
+\(\pm 6{,}43\,\text{V}\), daria \(\pm 14{,}2\,\text{V}\), acima da saturação do U3, e por isso \(v_T\) fica
+cortado em \(\pm 13{,}72\,\text{V}\) na simulação da montagem.
+
+No conformador, os nós simulados (3,87, 6,43 e 8,16 V no lado positivo) ficam até 1\% abaixo dos
+nominais (3,89, 6,49 e 8,22 V), pela tolerância dos resistores medidos. As quebras simuladas
+(4,1, 6,7 e 8,6 V) ficam, como na simulação de projeto, 0,3 a 0,5 V abaixo dos limiares que somam
+0,7 V aos nós, pelo mesmo motivo: a corrente nos ramos é pequena.
+
+\subsection{Simulação da montagem contra medição}
+
+\paragraph{Saturação.} O LM741 real saturou em \(+14{,}3\) e \(-12{,}8\,\text{V}\), uma assimetria que o
+modelo, simétrico em \(\pm 13{,}95\,\text{V}\), não representa. O estágio de saída do LM741 tem
+quedas diferentes nos transistores que fornecem e que absorvem corrente, e o datasheet só garante
+uma excursão mínima, não a simetria. Por isso a triangular também fica deslocada: o pico positivo
+vem da saturação negativa (\(0{,}464\times 12{,}8 = 5{,}9\,\text{V}\); medido 5,70 V) e o negativo, da
+positiva (\(0{,}464\times 14{,}3 = 6{,}6\,\text{V}\)). Na foto da Figura~\ref{fig:osc42a}, o nível alto da
+quadrada dura menos que o baixo, porque a rampa desce com \(14{,}3\,\text{V}/R_3C\) e sobe com
+\(12{,}8\,\text{V}/R_3C\).
+
+\paragraph{Amplitude da triangular.} O pico a pico medido variou entre 12,2 e 12,8 V em leituras na
+mesma escala, uma dispersão de 5\% que é da ordem da exatidão do osciloscópio (cerca de 3\% da escala
+cheia) somada ao ruído do traço. O pico a pico previsto com a excursão medida,
+\(0{,}4644\times 27{,}1 = 12{,}58\,\text{V}\), fica dentro dessa faixa.
+
+\paragraph{Frequência.} A medida ficou 3,7\% abaixo da simulação da montagem com
+\(R_3 = 33\,\text{k}\Omega\) e 3,4\% abaixo com \(10\,\text{k}\Omega\). Como o desvio é praticamente o mesmo
+nas duas frequências, a causa é proporcional, e não um atraso fixo por comutação, que pesaria três
+vezes mais em 52 Hz do que em 16 Hz. Duas parcelas se somam. A primeira é a amplitude real da
+triangular: a razão medida \(V_{tri,pp}/V_{qua,pp} = 12{,}8/27{,}1 = 0{,}472\) é 1,7\% maior que
+\(R_1/R_2 = 0{,}4644\), o que indica que a rampa passa um pouco do limiar antes de o comparador
+comutar. Usando a expressão do período com saturações diferentes e os valores medidos,
+\(T = 12{,}8\times R_3C\times(1/14{,}3 + 1/12{,}8) = 61{,}6\,\text{ms}\), ou seja, 16,2 Hz, a 1,4\% da
+medida. A segunda parcela, \(\approx 1{,}5\%\), está dentro da exatidão do capacímetro e da leitura de
+frequência do osciloscópio. A razão entre as duas frequências, 3,26, concorda com a razão entre os
+\(R_3\) medidos, 3,27, com 0,3\% de diferença: nessa razão os efeitos proporcionais se cancelam, e
+ela confirma a Equação~\eqref{eq:freq} melhor do que cada frequência isolada.
+
+\paragraph{Amplificador e conformador.} O pico de \(v_T\) (13,7 V) e o de \(v_{sen}\) (8,70 V) ficaram a
+0,1\% da simulação da montagem. Os nós do divisor medidos ficaram até 1,4\% acima dos simulados no
+lado positivo e até 0,5\% no negativo. Como o desvio é praticamente o mesmo nos três nós de cada
+lado, a causa é a tensão de alimentação, e não um resistor: o lado positivo é coerente com uma
+fonte de \(\approx +15{,}2\,\text{V}\) e o negativo, com \(\approx -15{,}0\,\text{V}\). A tensão real de cada
+saída da fonte não foi anotada, o que impede confirmar esse ponto.
+
+\paragraph{Quebras.} As quebras estimadas na forma de onda no tempo (\(\approx 4{,}7\), 6,3 e 8,6 V)
+concordam com as simuladas (4,1, 6,7 e 8,6 V) dentro da incerteza de \(\approx 0{,}5\,\text{V}\) da
+estimativa, e as inclinações extraídas (0,80 e 0,57) estão a menos de 0,03 das simuladas (0,81 e
+0,54). A terceira quebra é a mais confiável, porque coincide com o grampeamento, e o grampo medido
+pelo \textit{Measure} (8,70 V) está 0,45 V acima do nó \(V_3^+\) medido (8,25 V): é a queda no diodo
+com pouca corrente, e não os 0,7 V do projeto. A primeira quebra, em particular, não pode ser
+separada com segurança do joelho exponencial do diodo nessa resolução. Uma medida no modo XY, com os
+cursores, reduziria a incerteza para a resolução dos cursores.
+
+\subsection{Questões do roteiro}
+
+\paragraph{4.2 — A frequência e a amplitude medidas confirmam as Equações 3 e 2 do roteiro (aqui, \eqref{eq:freq} e \eqref{eq:vtri})?} Dentro de 4\%
+para a frequência (16,0 contra 16,6 Hz) e dentro da dispersão da leitura para a amplitude (12,2 a
+12,8 Vpp contra 12,6 Vpp previstos com a excursão medida). A causa dos desvios está na subseção
+anterior.
+
+\paragraph{4.2 — A razão entre as duas frequências é a razão entre os dois \(R_3\)?} Sim:
+\(52{,}1/16{,}0 = 3{,}26\), contra \(32{,}552/9{,}954 = 3{,}27\) (\(-0{,}3\%\)). A amplitude da triangular
+não mudou (12,8 Vpp nos dois casos), como prevê a Equação~\eqref{eq:vtri}, que não depende de \(R_3\).
+
+\paragraph{4.2 — O que aconteceria com \(R_1 = R_2 = 10\,\text{k}\Omega\)?} O limiar seria o próprio
+\(V_{sat}\). Para comutar, a triangular teria de chegar a \(\pm V_{sat}\), mas a saída do integrador
+também satura, em um valor próximo. Com a saturação assimétrica medida (\(+14{,}3\) e \(-12{,}8\,\text{V}\)),
+o integrador precisaria alcançar \(+12{,}8\) e \(-14{,}3\,\text{V}\), e o segundo valor está além da sua
+própria saturação negativa: a rampa pararia antes do limiar e o circuito travaria em um estado. Não
+foi testado na bancada. Na simulação com componentes nominais, o modelo simétrico ainda oscila
+(\(\approx 7{,}6\,\text{Hz}\)), porque a saída do integrador satura 0,1 V abaixo da do comparador e a
+tensão de desvio de 1 mV basta para cruzar o limiar; essa margem não existe no componente real.
+
+\paragraph{4.2 — Os vértices são pontiagudos ou arredondados?} Pontiagudos, tanto em 20 quanto em
+5 ms/div (Figuras~\ref{fig:osc42a} e~\ref{fig:osc42b}). O que poderia arredondá-los é o
+\textit{slew rate} do LM741: a quadrada leva \(\approx 56\,\mu\text{s}\) para ir de um extremo ao outro
+(\(28\,\text{V}\) a \(0{,}5\,\text{V}/\mu\text{s}\)), e durante esse tempo a corrente no integrador muda
+gradualmente. Mas esse tempo é 0,2 a 0,6\% do semiperíodo (31 ms com 33 k\(\Omega\), 9,6 ms com
+10 k\(\Omega\)), e o arredondamento só seria visível com a base de tempo na faixa de
+\(50\,\mu\text{s}/\text{div}\).
+
+\paragraph{4.3 — Os nós do divisor ficaram nos valores projetados?} Sim, a menos de 1\% dos
+nominais (Tabela~\ref{tab:montado}) e a menos de 1,4\% da simulação com os resistores medidos.
+
+\paragraph{4.3 — As quebras aparecem nas tensões previstas pela Equação 5 do roteiro (aqui, \eqref{eq:limiares})?} Um pouco abaixo: a
+terceira, que é a mais bem determinada, aparece em \(\approx 8{,}6\,\text{V}\), contra 8,9 V previstos,
+porque a queda no diodo com poucos microampères é \(\approx 0{,}45\,\text{V}\), e não 0,7 V. As duas
+primeiras foram estimadas em \(\approx 4{,}7\) e 6,3 V, contra 4,6 e 7,2 V, com incerteza de 0,5 V
+por não ter sido feita a medida no modo XY.
+
+\paragraph{4.3 — A saída se parece com a senoide, e o que resta de triângulo nela?} Sim, na
+Figura~\ref{fig:osc43} a saída é arredondada e simétrica. Restam do triângulo os trechos retos entre
+as quebras, principalmente a parte central, que segue o triângulo sem alteração até
+\(\approx 4{,}7\,\text{V}\), e o topo achatado pelo grampo. Na simulação da montagem esses restos dão
+THD de 2,15\%, mais que no projeto de Ana (1,50\%), porque o conformador da bancada usa um resistor
+E12 por posição e porque \(v_T\) chega cortado pela saturação. A THD não foi medida.
+
+\paragraph{4.3 — Com \(C\) dez vezes menor, o que muda, e qual limitação do LM741 responde?} O ensaio
+não foi feito na bancada. Pela Equação~\eqref{eq:freq}, a frequência subiria para 165 Hz com os
+componentes medidos. A simulação da montagem (Figura~\ref{fig:c100n}) dá 161,6 Hz, 2,3\% abaixo,
+e a triangular cresce de \(\pm 6{,}43\) para \(\pm 6{,}52\,\text{V}\). A limitação é o \textit{slew rate}:
+o modelo leva \(\approx 85\,\mu\text{s}\) para virar a quadrada (\(0{,}32\,\text{V}/\mu\text{s}\)), o que
+agora é 2,7\% do semiperíodo de 3,1 ms, e não mais 0,3\%. Durante a comutação a rampa passa do
+limiar, o que aumenta a amplitude e alonga o período. A saída do conformador continua com a mesma
+forma, porque a 161 Hz a inclinação de \(v_T\) (\(\approx 0{,}009\,\text{V}/\mu\text{s}\)) está muito abaixo
+do \textit{slew rate}; o que mudaria em \(v_{sen}\) é a frequência e, com o \(v_T\) ainda mais
+saturado, um topo ligeiramente mais largo. O produto ganho-banda de 1 MHz não limita nada nessa
+frequência.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{montagem/montagem_4.3_C100n.png}
+\caption{Simulação da montagem com \(C = 100\,\text{nF}\) (nominal), ensaio não realizado na bancada.
+Esquerda: \(v_T\) e \(v_{sen}\) a 161,6 Hz. Direita: a borda de subida da quadrada leva
+\(\approx 85\,\mu\text{s}\), limitada pelo \textit{slew rate} do modelo.}
+\label{fig:c100n}
+\end{figure}
+
+\subsection{Hipóteses}
+
+\textbf{Comutação instantânea:} vale em 16 e 52 Hz, onde a transição ocupa menos de 1\% do
+semiperíodo; deixaria de valer com o capacitor de 100 nF, como mostra a simulação.
+\textbf{Integrador ideal:} confirmado pela rampa reta e pela inclinação a 0,2\% do cálculo na
+simulação. \textbf{\(V_{sat}\) simétrico:} não se confirmou na bancada (\(+14{,}3\) e \(-12{,}8\,\text{V}\)),
+o que desloca a triangular e muda o ciclo de trabalho, mas pouco a frequência.
+\textbf{Queda de 0,7 V nos diodos:} não se confirmou; com correntes de microampères a queda é de 0,3
+a 0,5 V, e é essa a principal causa das quebras abaixo do projeto, tanto na simulação quanto na
+bancada. \textbf{Divisor não carregado:} confirmado, com os nós simulados a 0,2\% do cálculo e os
+medidos a menos de 1,4\%.
+
+% ===========================================================================
+\section{Conclusão}
+\label{sec:conclusao}
+
+O objetivo foi atingido para o comparador, o gerador e o amplificador, e parcialmente para o
+conformador. Na simulação de projeto de Ana, os limiares, a amplitude e a frequência ficaram a
+menos de 1\% das Equações~\eqref{eq:limiar} a~\eqref{eq:freq}, e o conformador produziu uma senoide com THD de 1,50\%, com
+quebras 0,3 a 0,5 V abaixo do projeto porque o 1N4148 conduz com menos de 0,7 V nas correntes de
+microampères do circuito. Na simulação de Gabriel, a frequência foi 157,12 Hz e a saída conformada atingiu 5,89 V de pico, com THD de aproximadamente 8,5\%. Na
+bancada, a razão entre as frequências com os dois \(R_3\) (3,26) reproduziu a razão entre os
+resistores (3,27) a 0,3\%, o que confirma a Equação~\eqref{eq:freq}; cada frequência isolada ficou \(\approx 3{,}5\%\)
+abaixo da simulação da montagem, desvio explicado pela triangular 1,7\% maior que \(R_1V_{sat}/R_2\) e
+pela exatidão dos instrumentos. O LM741 real saturou de forma assimétrica (\(+14{,}3\) e
+\(-12{,}8\,\text{V}\)), o que o modelo não reproduz. Os picos de \(v_T\) e \(v_{sen}\) ficaram a 0,1\% da
+simulação da montagem. A principal limitação deste trabalho é a falta da curva de transferência no
+modo XY e do ensaio com o capacitor dez vezes menor: as quebras só puderam ser estimadas com
+incerteza de \(\approx 0{,}5\,\text{V}\), o que não permite afirmar a posição das duas primeiras, e o
+efeito do \textit{slew rate} sobre o oscilador ficou apenas previsto pela simulação.
+
+\section{Referências}
+
+\begin{referencias}
+\item SEDRA, A.~S.; SMITH, K.~C. \emph{Microeletrônica}. 5.~ed. São Paulo: Pearson
+      Prentice Hall, 2007. Cap. 13, Geradores de sinais e circuitos conformadores de onda.
+\item TEXAS INSTRUMENTS. \emph{LM741 Operational Amplifier}. Datasheet SNOSC25.
+\item VISHAY. \emph{1N4148 Small Signal Fast Switching Diode}. Datasheet.
+\item AGILENT TECHNOLOGIES. \emph{DSO1000A/B Series Oscilloscopes User's Guide}.
+\item ENE0046. \emph{Roteiro 6: Osciladores: Astável e Conformação de Onda}. Universidade de
+      Brasília, 2026.
+\end{referencias}
+
+\end{document}

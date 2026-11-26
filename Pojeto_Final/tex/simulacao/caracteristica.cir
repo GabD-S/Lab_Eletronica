@@ -1,0 +1,6 @@
+Carga eletronica - caracteristica de porta
+.include carga.inc
+Vdut porta 0 0
+.step param frac list 0.08666667 0.43333333 0.86666667
+.dc Vdut 1.5 8 0.05
+.end

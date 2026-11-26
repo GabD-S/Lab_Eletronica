@@ -1,0 +1,7 @@
+Carga eletronica - regulacao de fonte auxiliar
+.include carga.inc
+Vdut interna 0 6
+Rteste interna porta 10
+.step param frac 0.086666667 0.866666667 0.00866666667
+.op
+.end

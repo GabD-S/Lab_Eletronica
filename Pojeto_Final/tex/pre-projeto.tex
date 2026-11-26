@@ -1,0 +1,171 @@
+\documentclass[11pt,a4paper]{article}
+
+\input{estilo-relatorio}
+\usepackage{tabularx,pgfplots,circuitikz}
+\roteiro{5-5}{Carga eletrônica de corrente constante}
+\aturma{04}
+\autorum{Gabriel de Sousa}{211056000}
+\hypersetup{pdftitle={Pré-projeto final 5-5 — Carga eletrônica de corrente constante},pdfauthor={Gabriel de Sousa}}
+\captionsetup{hypcap=false}
+\colorlet{mar}{azul}
+
+\pgfplotsset{compat=1.17,every axis/.append style={width=.90\linewidth,height=5.7cm,grid=major,grid style={gray!22},tick label style={font=\small},label style={font=\small}}}
+
+\setlength{\emergencystretch}{1em}
+
+\begin{document}
+\capa
+\begin{resumo}
+Projetou-se uma carga eletrônica para caracterizar fontes de tensão contínua por meio de uma corrente ajustável de 10 a 100 mA. Um LM741 controla a base de um BD139 a partir da queda de tensão em um resistor de emissor. No LTspice, variou-se a tensão da porta entre 1,5 e 8 V para três ajustes de corrente. No maior ajuste, a corrente variou de 99,062 a 99,122 mA, dentro do limite especificado de 5\%. Em um segundo ensaio, a carga permitiu estimar a resistência de saída de uma fonte de 6 V com resistor série de 10~$\Omega$. O valor obtido foi 10,00~$\Omega$. As simulações sustentam o dimensionamento elétrico para a montagem e a verificação térmica em bancada.
+\end{resumo}
+\section{Introdução}
+Ao caracterizar uma fonte de alimentação, interessa saber quanto a tensão terminal cai para cada incremento de corrente. Um resistor fixo dificulta essa medida porque a própria corrente muda com a tensão. Uma carga eletrônica permite escolher a corrente de ensaio e observar a resposta da fonte.
+
+O objetivo é dimensionar a carga do projeto 5-5 e prever as duas medidas solicitadas no roteiro da ENE0046. As seções 2 e 3 relacionam a realimentação aos valores dos componentes. A seção 4 descreve os ensaios, e as seções 5 a 7 comparam as previsões e identificam o que deverá ser verificado no protótipo.
+\section{Fundamentação teórica}
+
+O terminal não inversor recebe a referência $V_{ref}$ do cursor. O inversor mede a tensão $V_S=R_S I_E$ no emissor. Se a corrente cai, o LM741 aumenta a tensão na base até que $V_S\simeq V_{ref}$. Em região ativa, a corrente retirada da fonte é
+
+\begin{equation}\label{eq:corrente}
+ I_{\mathrm{carga}}=I_C=I_E-I_B\simeq
+ \frac{\beta}{\beta+1}\frac{V_{ref}}{R_S}.
+\end{equation}
+
+A diferença entre as correntes de coletor e emissor explica por que a calibração usa um amperímetro na porta. Abaixo da tensão mínima, diminui a margem coletor--emissor e a corrente pode passar a depender fortemente da tensão aplicada.
+
+Para uma fonte de Thévenin de tensão em vazio $V_0$ e resistência de saída $R_o$, a lei das malhas fornece $V=V_0-I_C R_o$. A inclinação da curva e a queda relativa até a carga máxima definem
+\begin{equation}\label{eq:reg}
+ R_o=-\frac{\Delta V}{\Delta I_C},\qquad
+ \mathrm{Reg}=100\,\frac{V_0-V_{\mathrm{carga}}}{V_{\mathrm{carga}}}\;(\%).
+\end{equation}
+\clearpage
+\section{Especificação e projeto}
+\begin{espec}
+Projeto 5-5, atribuído a Gabriel de Sousa. O roteiro permite escolher a faixa de trabalho dentro de 10 a 200 mA, com dissipação até 1 W.
+\end{espec}
+
+\begin{center}\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Grandeza & Compromisso para a bancada\\\midrule
+Corrente de entrada & Ajuste contínuo de 10 a 100 mA, calibrado pelo amperímetro.\\
+Tensão da fonte sob teste & 1,5 a 8,0 V, com polaridade positiva no coletor.\\
+Constância da corrente & Variação de até 5\% do ajuste ao varrer a tensão, após calibrar a corrente a 3,0 V.\\
+Potência absorvida & Até 0,80 W na porta, para 8 V e 100 mA nominais.\\
+Regulação de outra fonte & Medir a tensão em vazio e a curva sob carga de 10 a 100 mA.\\\bottomrule
+\end{tabularx}\end{center}
+A faixa escolhida ocupa a metade inferior do intervalo de 10 a 200 mA sugerido no roteiro. Com 100 mA é possível varrer até 8 V mesmo no ajuste máximo, observar uma queda de cerca de 1 V na segunda fonte e manter margem até o teto de 1 W. A fonte simétrica de $\pm15$ V alimenta somente o circuito de controle. A corrente que caracteriza a carga é a que entra pelo coletor.
+
+\subsection{Dimensionamento}
+
+\begin{itemize}
+\item \textbf{Sensor.} Para obter 1,00 V com 100 mA de emissor, $R_S=1/0{,}1=10\,\Omega$. A dissipação nominal é $I_E^2R_S\approx0{,}10$ W. Adota-se 0,5 W. Com 1,5 V na porta, restam aproximadamente 0,5 V entre coletor e emissor no ajuste máximo.
+\item \textbf{Cursor.} Com $P_1=10$ k$\Omega$ linear e $R_T=120$ k$\Omega$, a corrente do divisor é $15/130\,000=115{,}4\,\mu$A. A tensão de topo é 1,154 V. Para uma fração $x$ do curso a partir de COM, $V_{ref}=1{,}154x$ V sem carga. Os comandos nominais de 10, 50 e 100 mA correspondem a 8,67\%, 43,33\% e 86,67\% do curso. A folga superior permite compensar a corrente de base. Limitar o ajuste operacional a 100 mA pelo multímetro.
+\item \textbf{Acionamento.} Para dimensionar a base, adota-se $\beta=25$ como hipótese conservadora de projeto. A 100 mA, $I_B=4$ mA. Com $R_B=1$ k$\Omega$, $V_S\approx1{,}04$ V e $V_{BE}\approx0{,}8$ V, a saída precisa alcançar cerca de 5,84 V. O resistor dissipa 16 mW. Verificar essa margem em especial a 1,5 V de porta, onde o ganho do transistor pode cair.
+\item \textbf{Calor.} No extremo superior, $P_Q\approx(8-1)\,0{,}1=0{,}70$ W. Para $T_a=35\,^\circ$C e alvo $T_j\leq90\,^\circ$C, a resistência térmica total deve ser menor que $55/0{,}70=78{,}6\,^\circ$C/W. Com junção--caixa de 10, interface estimada em 5 e dissipador de até 50 $^\circ$C/W, prevê-se $T_j\approx81\,^\circ$C. Manter a aba do coletor isolada de COM.
+\end{itemize}
+
+\subsection{Componentes para montagem individual}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Quantidade & Especificação e função\\\midrule
+1 de cada & LM741 DIP-8 e BD139 com dissipador $\leq50\,^\circ$C/W e material de fixação.\\
+1 de cada & $R_T=120$ k$\Omega$ e $R_B=1$ k$\Omega$, 1/4 W. Preferir 1\% para os resistores fixos.\\
+2 & Resistores de 10 $\Omega$, 1/2 W, um sensor e um para a fonte do ensaio 2 ($P=0{,}10$ W a 100 mA).\\
+1 & Potenciômetro linear de 10 k$\Omega$ para ajuste de corrente.\\
+2 & Capacitores cerâmicos de 100 nF, tensão nominal $\geq25$ V.\\\bottomrule
+\end{tabularx}
+\par Os resistores fixos têm valores E12, com uma peça por posição. Conferir a disponibilidade do BD139, dissipador, potenciômetro e resistores de potência antes da bancada.
+
+\section{Metodologia}
+\subsection{Simulação de projeto}
+A Figura~\ref{fig:circuito} identifica o ponto de ajuste, o nó de realimentação e os terminais usados nos dois ensaios.
+
+\begin{center}
+\begin{circuitikz}[american,scale=.90,transform shape]
+\draw (5,2.5) node[op amp,yscale=-1] (u) {};
+\node at (5,2.5){\scriptsize U1};
+\draw (0,5) node[above]{$+15$ V} to[R,l=$R_T$] (0,3.2) to[pR,l_=$P_1$,name=pot] (0,1) -- (0,.5) node[ground]{};
+\draw (pot.wiper) -- ++(.65,0) |- (u.+) node[pos=.85,above]{$V_{ref}$};
+\draw (8.8,2.5) node[npn] (q) {};
+\draw (u.out) to[R,l=$R_B$] (q.B);
+\draw (q.C) -- ++(0,1) node[ocirc]{} node[above]{Porta (+)};
+\node[right] at (9.1,2.5){Q1};
+\draw (q.E) -- (8.8,1.35) coordinate (s) to[R,l=$R_S$] (8.8,-.55) node[ground]{};
+\draw (s) node[circ]{} -- (3.8,1.35) node[pos=.5,above]{$V_S$} |- (u.-);
+\draw (10.65,.3) node[ocirc]{} node[above]{Porta ($-$)} -- (10.65,-.55) node[ground]{};
+\end{circuitikz}
+\captionof{figure}{Carga eletrônica com realimentação da tensão de emissor. A fonte sob teste fornece a corrente que entra na porta positiva.}\label{fig:circuito}
+\end{center}
+
+U1 é o LM741 em DIP-8, com referência no pino 3, sensor no 2, saída no 6 e alimentação nos pinos 7 ($+15$ V) e 4 ($-15$ V). Ligar um capacitor de 100 nF entre cada pino de alimentação e COM, junto ao CI. No BD139 da ST, os pinos 1, 2 e 3 são emissor, coletor e base, respectivamente. O retorno da fonte sob teste e o pé de $R_S$ compartilham COM.
+
+O LTspice 26.0.2 resolveu os pontos de operação a 27 $^\circ$C. Em \texttt{caracteristica.cir}, uma fonte ideal alimenta a porta. A análise DC varre de 1,5 a 8 V em passos de 50 mV para três posições do cursor. O sinal de corrente usado nos gráficos é $-I(V_{dut})$, positivo quando a fonte entrega energia.
+
+O arquivo comum \texttt{carga.inc} usa o macromodelo LM741 da disciplina. Para Q1 adotou-se um modelo NPN aproximado para corrente contínua, com $\beta_F=100$, $V_A=100$ V, $I_S=10^{-13}$ A, $r_C=0{,}3\,\Omega$ e $r_E=0{,}1\,\Omega$. Esses são parâmetros nominais de simulação. A dispersão do ganho do BD139, o offset do LM741, a resistência de contato e o autoaquecimento afetam a bancada. Um offset de 1 mV equivale a 0,1 mA em $R_S$. Os dois capacitores de desacoplamento oferecem retorno local aos transientes de alimentação e se comportam como circuitos abertos em DC.
+
+Para produzir uma queda mensurável, a segunda fonte é formada pela saída auxiliar de 6 V e um resistor externo $R_T'=10\,\Omega$ em série com o positivo. Mede-se a saída \emph{depois} do resistor. Essa associação tem equivalente de Thévenin conhecido, $V_0=6{,}00$ V e $R_o\simeq10\,\Omega$, se a resistência interna da saída auxiliar for pequena. A previsão independente é $V_{porta}=V_0-I_C R_o$.
+
+\subsection{Montagem em bancada prevista}
+
+\begin{enumerate}
+\item Com as saídas desligadas, conferir os pinos, medir $R_S$ e o resistor da fonte auxiliar com o Agilent 34410A e registrar a resistência dos cabos em curto. Levar o cursor até COM. Montar o dissipador e unir o retorno da fonte sob teste ao ponto de referência do sensor. Alimentar U1 com $\pm15$ V na E3631A.
+\item Para o primeiro ensaio, usar uma saída CC ajustável de bancada que alcance 8 V, independente dos dois trilhos do controle. Uma segunda fonte permite realizar a varredura inteira. Inserir o 34410A em série com o coletor e medir a tensão diretamente entre a porta e COM com o DSO1002A em acoplamento CC. Assim, a queda interna do amperímetro fica fora da leitura da tensão de porta. Ajustar o limite da fonte de teste a 110 mA e conferir operação em CV.
+\item A 3 V na porta, calibrar 10 mA pelo multímetro. Sem mover o cursor, medir a 1,5, 2, 3, 4, 6 e 8 V. Repetir para 50 e 100 mA. Anotar tensão, corrente e $V_S$, aguardando a estabilização em cada ponto. Calcular $100(I_{\max}-I_{\min})/I_{3\,\mathrm V}$ em cada série. Verificar no osciloscópio eventual oscilação da tensão no sensor. No maior ajuste, acompanhar também $P_Q\simeq(V_{porta}-V_S)I_C$.
+\item Para o segundo ensaio, usar a saída de 0--6 V da E3631A a 6,00 V, seguida pelo resistor série medido. Com a carga desconectada, registrar $V_0$. Conectar a carga com o cursor no mínimo. Em cada ajuste de 10, 25, 50, 75 e 100 mA, registrar a corrente real e a tensão terminal. Para medir a regulação da associação sem incluir a queda do amperímetro, medir a tensão entre COM e o nó imediatamente após o resistor série, a montante do amperímetro. Manter a fonte em CV.
+\item Traçar $V$ contra $I$ e estimar $R_o$ pela inclinação negativa. Comparar $R_o$ com o resistor medido e calcular a regulação percentual com a mesma definição da Figura 3. Se a curva perder a linearidade, conferir limitação de corrente da fonte e tensão disponível sobre Q1. Uma deriva lenta da corrente a tensão fixa pode ser investigada repetindo a leitura após o resfriamento.
+\end{enumerate}
+
+\subsection{Simulação prevista da montagem}
+Após medir os resistores e a tensão no cursor, esses valores serão inseridos nos dois ensaios do LTspice. A comparação com a simulação nominal permitirá estimar o efeito das tolerâncias. A comparação seguinte, com a bancada, permitirá investigar o ganho real do transistor, o offset e o aquecimento.
+\clearpage
+\section{Resultados}
+\subsection{Corrente em função da tensão}
+A Figura~\ref{fig:porta} apresenta as três varreduras de tensão. A tabela detalha a variação da corrente dentro da região de operação escolhida.
+
+\begin{center}
+\begin{tikzpicture}\begin{axis}[xlabel={Tensão na porta (V)},ylabel={Corrente absorvida (mA)},xmin=1.5,xmax=8,ymin=0,ymax=115,legend columns=3,legend style={at={(.5,.99)},anchor=north,font=\footnotesize}]
+\addplot[mar,thick] table[x=V,y=I10]{porta.dat};\addlegendentry{10 mA}
+\addplot[orange!80!black,thick,dashed] table[x=V,y=I50]{porta.dat};\addlegendentry{50 mA}
+\addplot[black,thick,dotted] table[x=V,y=I100]{porta.dat};\addlegendentry{100 mA}
+\end{axis}\end{tikzpicture}
+\captionof{figure}{Corrente absorvida em 131 pontos por posição do potenciômetro.}\label{fig:porta}
+\end{center}
+
+\begin{center}\begin{tabular}{@{}rrrrr@{}}\toprule
+& \multicolumn{3}{c}{Corrente simulada (mA)} & Variação total$^{*}$\\
+Ajuste nominal & 1,5 V & 3,0 V & 8,0 V & (\%)\\\midrule
+10 mA & 9,996 & 9,997 & 10,002 & 0,060\\
+50 mA & 49,582 & 49,589 & 49,612 & 0,060\\
+100 mA & 99,062 & 99,077 & 99,122 & 0,061\\\bottomrule
+\end{tabular}\end{center}
+
+$^{*}100(I_{\max}-I_{\min})/I_{3\,\mathrm V}$, antes da calibração fina.
+
+\subsection{Regulação da fonte auxiliar}
+A Figura~\ref{fig:fonte} relaciona a tensão terminal com a corrente efetivamente retirada da fonte.
+
+\begin{center}
+\begin{tikzpicture}\begin{axis}[xlabel={Corrente retirada da segunda fonte (mA)},ylabel={Tensão terminal (V)},xmin=0,xmax=102,ymin=4.95,ymax=6.08]
+\addplot[mar,thick] table[x=I,y=V]{fonte.dat};
+\addplot[only marks,mark=o,black] coordinates {(0,6)};
+\end{axis}\end{tikzpicture}
+\captionof{figure}{Curva obtida com 91 posições do cursor. O círculo representa a tensão analítica em vazio.}\label{fig:fonte}
+\end{center}
+
+\par Para correntes simuladas de 10,000, 49,601 e 99,095 mA, obtêm-se respectivamente 5,900, 5,504 e 5,009 V. Dos extremos carregados, $R_o=-\Delta V/\Delta I=10{,}00\,\Omega$. A queda de vazio até o último ponto é 0,991 V. Definindo regulação como $100(V_0-V_{carga})/V_{carga}$, resulta 19,78\% (ideal a 100 mA, 20,00\%). O resultado descreve a associação da saída auxiliar com o resistor série.
+
+\section{Discussão}
+O cálculo pela equação~\eqref{eq:corrente}, com $\beta=100$ e $V_{ref}=1$ V, prevê 99,01 mA. A 3 V, o LTspice forneceu 99,077 mA. A diferença para o comando de 100 mA decorre principalmente da corrente que entra pela base. O offset do amplificador e a dependência do ganho de Q1 com a tensão de coletor também contribuem. Já a variação de corrente ao longo da varredura fica em 0,061\% no maior ajuste. A 8 V, a dissipação coletor--emissor simulada é 0,694 W, próxima dos 0,70 W calculados.
+
+No segundo ensaio, a inclinação da curva recupera os 10~$\Omega$ inseridos em série. Como a equação~\eqref{eq:reg} usa a corrente efetiva, um pequeno erro no ajuste do cursor desloca o ponto de operação ao longo da reta sem alterar sua inclinação. Na bancada, a resistência dos fios e a queda interna da fonte também podem contribuir para a inclinação observada.
+\section{Conclusão}
+A simulação prevê que a carga atende ao critério de variação máxima de 5\% nos três ajustes e permite levantar a regulação de outra fonte. No maior ajuste, a corrente variou apenas 0,060 mA entre 1,5 e 8 V. A principal limitação é o modelo de Q1 em temperatura fixa. A montagem deverá confirmar a constância da corrente após o aquecimento e a margem de funcionamento na menor tensão de porta.
+\section{Referências}
+\begin{referencias}
+
+\item Universidade de Brasília, ENE0046. \emph{Projeto final — Lista de projetos e diretrizes}, versão de 20/11/2026, seções 1--3, 9 (item 5-5) e 13. Macromodelo do LM741 fornecido no arquivo \texttt{ene0046.lib} da disciplina.
+
+\item STMicroelectronics. \emph{BD135, BD136, BD139, BD140 — Complementary low voltage transistor}. Pinagem, limites térmicos e ganho de corrente. \url{https://www.st.com/resource/en/datasheet/bd139.pdf}
+
+\end{referencias}
+
+\end{document}
